@@ -65,7 +65,8 @@ export function memoryOf(state: MuseumState, id: string, now = Date.now()): numb
   const e = state.memory[id]
   if (!e) return INITIAL_MEMORY
   const steps = Math.floor((now - e.at) / DECAY_MS)
-  return Math.max(MIN_MEMORY, e.score - steps * DECAY_STEP)
+  // Never below the starting value, so a restored memory can't end up worse than an untouched one.
+  return Math.max(INITIAL_MEMORY, e.score - steps * DECAY_STEP)
 }
 
 export function restoreMemory(

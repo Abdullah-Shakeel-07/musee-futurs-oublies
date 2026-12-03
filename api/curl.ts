@@ -24,7 +24,7 @@ import { durable, loadState, memoryOf, restoreMemory, saveState, type MuseumStat
 
 const SITE = 'https://musee-futurs-oublies.vercel.app'
 const ROOMS: Room[] = ['health', 'space', 'planet', 'digital', 'society']
-const ACTIONS: Record<string, number> = { read: 10, listen: 25, quiz: 20 }
+const ACTIONS: Record<string, number> = { read: 10, listen: 25 }
 
 const T = {
   fr: {
@@ -38,11 +38,11 @@ const T = {
     cmds: [
       ['/', 'cet écran'],
       ['/timeline', 'toute la frise 2006-2046'],
-      ['/exhibit/<id>', 'une œuvre en détail'],
-      ['/rooms/<salle>', 'health space planet digital society'],
+      ['/exhibit/f2035-mars', 'une œuvre en détail (les id sont dans /timeline)'],
+      ['/rooms/space', 'salles : health space planet digital society'],
       ['/memory', 'état de la mémoire du musée'],
       ['/help', 'aide et exemples'],
-      ['-d action=listen /exhibit/<id>/restore', 'restaurer un souvenir (POST)'],
+      ['-d action=listen /exhibit/f2035-mars/restore', 'restaurer un souvenir (POST)'],
     ],
     options: `English : curl -sL ${SITE}/en (ou ?lang=en). Sans couleurs : ?color=0.`,
     cryptic: 'Le terminal se souvient de ce que le navigateur oublie…',
@@ -63,8 +63,8 @@ const T = {
     rooms: { health: 'Santé', space: 'Espace', planet: 'Planète', digital: 'Numérique', society: 'Humanité' },
     restored: 'Souvenir restauré',
     onlyFuture: 'Cette œuvre est réelle : elle ne s’efface pas, rien à restaurer.',
-    badAction: 'Action inconnue. Choisissez : read, listen ou quiz.',
-    needPost: 'Utilisez POST : curl -X POST -d "action=listen" ',
+    badAction: 'Action inconnue. Choisissez : read ou listen.',
+    needPost: 'Cette action demande POST :',
     memTitle: 'MÉMOIRE DU MUSÉE',
     avg: 'Mémoire moyenne du futur',
     restores: 'Restaurations depuis un terminal',
@@ -91,11 +91,11 @@ const T = {
     cmds: [
       ['/', 'this screen'],
       ['/timeline', 'the whole 2006-2046 timeline'],
-      ['/exhibit/<id>', 'one exhibit in detail'],
-      ['/rooms/<room>', 'health space planet digital society'],
+      ['/exhibit/f2035-mars', 'one exhibit in detail (ids are listed in /timeline)'],
+      ['/rooms/space', 'rooms: health space planet digital society'],
       ['/memory', 'state of the museum memory'],
       ['/help', 'help and examples'],
-      ['-d action=listen /exhibit/<id>/restore', 'restore a memory (POST)'],
+      ['-d action=listen /exhibit/f2035-mars/restore', 'restore a memory (POST)'],
     ],
     options: `Français : curl -sL ${SITE}/fr (or ?lang=fr). No colours: ?color=0.`,
     cryptic: 'The terminal remembers what the browser forgets…',
@@ -116,8 +116,8 @@ const T = {
     rooms: { health: 'Health', space: 'Space', planet: 'Planet', digital: 'Digital', society: 'Humanity' },
     restored: 'Memory restored',
     onlyFuture: 'This exhibit is real: it does not fade, nothing to restore.',
-    badAction: 'Unknown action. Choose: read, listen or quiz.',
-    needPost: 'Use POST: curl -X POST -d "action=listen" ',
+    badAction: 'Unknown action. Choose: read or listen.',
+    needPost: 'This action needs POST:',
     memTitle: 'MUSEUM MEMORY',
     avg: 'Average memory of the future',
     restores: 'Restorations from a terminal',
@@ -143,18 +143,28 @@ interface Ctx {
   state: MuseumState
 }
 
-/** Deterministically erase letters in proportion to lost memory (like the web UI). */
+/**
+ * Deterministically erase some letters in proportion to lost memory (like the
+ * web UI). Word starts and short words stay intact so the text remains readable.
+ */
 function fade(text: string, memory: number, seed: string): string {
-  const lost = Math.max(0, (100 - memory) / 100) * 0.3
+  const lost = Math.max(0, (100 - memory) / 100) * 0.22
   let h = 0
   for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0
-  return Array.from(text)
-    .map((ch, i) => {
-      if (!/\p{L}/u.test(ch)) return ch
-      h = (h * 1664525 + 1013904223 + i) >>> 0
-      return h / 4294967296 < lost ? '·' : ch
-    })
-    .join('')
+  const out: string[] = []
+  let pos = 0
+  let wordLen = 0
+  for (const ch of text) {
+    if (!/\p{L}/u.test(ch)) {
+      out.push(ch)
+      pos = 0
+      continue
+    }
+    wordLen = pos++
+    h = (h * 1664525 + 1013904223 + wordLen) >>> 0
+    out.push(wordLen > 0 && h / 4294967296 < lost ? '·' : ch)
+  }
+  return out.join('')
 }
 
 const memOf = (c: Ctx, e: Exhibit): number => (e.era === 'past' ? 100 : memoryOf(c.state, e.id))
@@ -259,7 +269,7 @@ function exhibitPage(c: Ctx, e: Exhibit): string[] {
     out.push('', c.t.restoreHint)
     for (const l of curl(`${SITE}/exhibit/${e.id}/restore`, '-X POST -d action=listen'))
       out.push(paint(c.s, 'green', l))
-    out.push(paint(c.s, 'grey', '  action = read (+10) | listen (+25) | quiz (+20)'))
+    out.push(paint(c.s, 'grey', '  action = read (+10) | listen (+25)'))
   }
   out.push(...footer(c))
   return out
@@ -312,7 +322,18 @@ function restoredPage(c: Ctx, e: Exhibit, action: string, before: number, after:
   return out
 }
 
-const plain = (status: number, lines: string[]): Response => text(lines, status)
+/** Error screen: wrapped message, a way out (/help) and the footer. All within 80 columns. */
+const fail = (c: Ctx, status: number, lines: string[]): Response =>
+  text(
+    [
+      '',
+      ...lines.flatMap((l) => (/^(curl| )/.test(l) ? [l] : wrap(l))),
+      '',
+      paint(c.s, 'green', c.lang === 'en' ? 'Help: /help   ·   Home: /' : 'Aide : /help   ·   Accueil : /'),
+      ...footer(c),
+    ],
+    status,
+  )
 
 function text(lines: string[], status = 200): Response {
   return new Response(lines.join('\n') + '\n', {
@@ -342,20 +363,20 @@ async function handle(request: Request): Promise<Response> {
   // POST /exhibit/<id>/restore  (action=read|listen|quiz)
   if (parts[0] === 'exhibit' && parts[2] === 'restore') {
     const e = EXHIBITS.find((x) => x.id === parts[1])
-    if (!e) return plain(404, [`${c.t.noExhibit}: ${parts[1]}`])
+    if (!e) return fail(c, 404, [`${c.t.noExhibit}: ${parts[1]}`])
     if (request.method !== 'POST')
-      return plain(405, [c.t.needPost + `${SITE}/exhibit/${e.id}/restore`])
-    if (e.era !== 'future') return plain(400, [c.t.onlyFuture])
+      return fail(c, 405, [c.t.needPost, ...curl(`${SITE}/exhibit/${e.id}/restore`, '-X POST -d action=listen')])
+    if (e.era !== 'future') return fail(c, 400, [c.t.onlyFuture])
     const form = new URLSearchParams(await request.text())
     const action = (form.get('action') ?? 'listen').toLowerCase()
-    if (!(action in ACTIONS)) return plain(400, [c.t.badAction])
+    if (!(action in ACTIONS)) return fail(c, 400, [c.t.badAction])
     const { before, after } = restoreMemory(state, e.id, ACTIONS[action])
     await saveState(state)
     return text(restoredPage(c, e, action, Math.round(before), Math.round(after)))
   }
 
   if (request.method !== 'GET' && request.method !== 'HEAD')
-    return plain(405, ['Method not allowed.'])
+    return fail(c, 405, ['Method not allowed.'])
 
   if (path === '/') return text(home(c))
   if (path === '/help') return text(help(c))
@@ -366,16 +387,16 @@ async function handle(request: Request): Promise<Response> {
   }
   if (parts[0] === 'exhibit' && parts.length === 2) {
     const e = EXHIBITS.find((x) => x.id === parts[1])
-    return e ? text(exhibitPage(c, e)) : plain(404, [`${c.t.noExhibit}: ${parts[1]}`, c.t.notFound])
+    return e ? text(exhibitPage(c, e)) : fail(c, 404, [`${c.t.noExhibit}: ${parts[1]}`, c.t.notFound])
   }
   if (parts[0] === 'rooms' && parts.length === 1) {
-    return text([...header(c, c.t.room), '', ...ROOMS.map((r) => `/rooms/${r}  ${c.t.rooms[r]}`), ...footer(c)])
+    return text([...header(c, c.t.room), '', ...ROOMS.map((r) => `/rooms/${r}`.padEnd(20) + c.t.rooms[r]), ...footer(c)])
   }
   if (parts[0] === 'rooms' && parts.length === 2) {
     const room = ROOMS.find((r) => r === parts[1])
-    return room ? text(roomPage(c, room)) : plain(404, [`${c.t.noRoom}: ${parts[1]}`, ROOMS.join(' ')])
+    return room ? text(roomPage(c, room)) : fail(c, 404, [`${c.t.noRoom}: ${parts[1]}`, ROOMS.join(' ')])
   }
-  return plain(404, [c.t.notFound])
+  return fail(c, 404, [c.t.notFound])
 }
 
 export const GET = handle
