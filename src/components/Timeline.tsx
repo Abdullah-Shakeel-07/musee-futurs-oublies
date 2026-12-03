@@ -3,11 +3,13 @@ import { useT } from '../i18n'
 import { useMuseumStore } from '../store/useMuseumStore'
 import { useUiStore } from '../store/useUiStore'
 import { ExhibitCard } from './ExhibitCard'
+import { EmptyState } from './EmptyState'
 import { NowMarker } from './NowMarker'
 
 export function Timeline() {
   const t = useT()
   const filter = useUiStore((s) => s.filter)
+  const setFilter = useUiStore((s) => s.setFilter)
   const donated = useMuseumStore((s) => s.donated)
 
   const list = [...EXHIBITS, ...donated]
@@ -42,7 +44,9 @@ export function Timeline() {
           <NowMarker />
           {future.map(item)}
         </ol>
-        {list.length === 0 && <p className="py-8 text-center text-slate-300">{t.empty}</p>}
+        {list.length === 0 && (
+          <EmptyState message={t.empty} actionLabel={t.emptyAction} onAction={() => setFilter('all')} />
+        )}
       </div>
     </section>
   )

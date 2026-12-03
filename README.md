@@ -33,6 +33,34 @@ planet, digital, humanity).
   timeline. It is used automatically when WebGL is unavailable or the visitor
   prefers reduced motion, and a button always lets you switch between the views.
 
+## Guided tour, donations, 404
+
+- **Guided tour** (3D and 2D): flies or scrolls from exhibit to exhibit in year
+  order, opens each card and reads it aloud with the browser's speech synthesis
+  (fr-FR or en-US). Crossing 2026 triggers a portal effect and says "You are
+  entering the future…". It follows the current room filter; Pause / Resume,
+  Next and Stop are available, and `Esc` stops it. Each exhibit read counts as
+  "Listen" (+25 memory).
+- **Donate a memory from the future:** an accessible form (labels, validation
+  messages, focus trap, `Esc` to close). The donation is saved in the shared
+  store (localStorage) and appears as a fading exhibit in both the 2D timeline
+  and the 3D corridor, marked "Donated by …". Visitor text is only ever rendered
+  as plain text.
+- **404 page:** a broken time portal in a starfield. `vercel.json` rewrites every
+  path to `index.html` so client-side routes work on Vercel.
+
+## Visit experience
+
+- **Welcome flow**: three skippable screens (the time-travel story, how to move / switch to 2D, how to restore memories), shown once; the **?** button reopens them.
+- **Exhibit card**: icon, year, room, era, full text, memory bar, "Born from", and for real exhibits "What this made possible" (links to the future exhibits rooted in it). Previous / Next walk through exhibits in year order (the 3D camera follows).
+- **Search** (title, year, text, current language) flies the camera in 3D or scrolls in 2D.
+- **Shareable links**: every exhibit has a URL hash (`#exhibit-<id>`) that opens it directly in either view.
+- **Progress**: "Exhibits visited X / Y"; at 90% memory a "The future is saved!" screen with a summary and a share button (Web Share API, copy-link fallback).
+- **Settings**: language, 2D/3D, readable mode, reduced motion, sound, and "Reset my visit" (with confirmation). On phones the top bar collapses into this menu.
+- **3D atmosphere**: each room has its own colour and a small floating sign with its name.
+
+> Open Graph: `index.html` points to `/og-image.png`. After deployment, make `og:image` (and add `og:url`) absolute, e.g. `https://your-site.example/og-image.png`, so social networks can fetch it.
+
 ## Accessibility
 
 - Semantic HTML, full keyboard navigation, visible focus, skip link.

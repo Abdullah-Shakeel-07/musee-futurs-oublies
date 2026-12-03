@@ -30,6 +30,16 @@ interface MuseumState {
   done: Record<string, boolean>
   chips: number
   donated: Exhibit[]
+  /** Welcome screens already seen */
+  onboarded: boolean
+  /** Exhibits the visitor has actually looked at */
+  visited: Record<string, boolean>
+  /** Future exhibits that were restored at least once */
+  restoredIds: Record<string, boolean>
+  /** Total seconds spent in the museum */
+  timeSpent: number
+  /** The "future is saved" screen has been seen */
+  celebrated: boolean
 
   setLanguage: (lang: Lang) => void
   setReadableMode: (on: boolean) => void
@@ -38,9 +48,17 @@ interface MuseumState {
   markDone: (key: string) => void
   /** Raises a memory score (capped at 100) and rewards chips equal to the points gained. */
   restore: (id: string, amount: number) => void
+  /** One-time reward per session key (e.g. "listen:<id>"). Returns the points actually gained (0 if already claimed). */
+  claimReward: (key: string, id: string, amount: number) => number
   /** Every future exhibit fades by 2 points (never below 5). */
   decay: () => void
   addDonation: (exhibit: Exhibit) => void
+  setOnboarded: (v: boolean) => void
+  markVisited: (id: string) => void
+  addTime: (seconds: number) => void
+  setCelebrated: (v: boolean) => void
+  /** Wipes progress (scores, chips, donations, visits) but keeps settings. */
+  resetVisit: () => void
 }
 
 const prefersReducedMotion = () =>
@@ -49,7 +67,7 @@ const prefersReducedMotion = () =>
 
 export const useMuseumStore = create<MuseumState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       language: 'fr',
       readableMode: false,
       reducedMotion: prefersReducedMotion(),
@@ -58,6 +76,11 @@ export const useMuseumStore = create<MuseumState>()(
       done: {},
       chips: 0,
       donated: [],
+      onboarded: false,
+      visited: {},
+      restoredIds: {},
+      timeSpent: 0,
+      celebrated: false,
 
       setLanguage: (language) => set({ language }),
       setReadableMode: (readableMode) => set({ readableMode }),
@@ -73,8 +96,17 @@ export const useMuseumStore = create<MuseumState>()(
           return {
             memory: { ...s.memory, [id]: next },
             chips: s.chips + (next - current),
+            restoredIds: next > current ? { ...s.restoredIds, [id]: true } : s.restoredIds,
           }
         }),
+
+      claimReward: (key, id, amount) => {
+        if (get().done[key]) return 0
+        const before = get().memory[id] ?? 0
+        get().markDone(key)
+        get().restore(id, amount)
+        return (get().memory[id] ?? 0) - before
+      },
 
       decay: () =>
         set((s) => ({
@@ -85,6 +117,23 @@ export const useMuseumStore = create<MuseumState>()(
             ]),
           ),
         })),
+
+      setOnboarded: (onboarded) => set({ onboarded }),
+      markVisited: (id) => set((s) => (s.visited[id] ? s : { visited: { ...s.visited, [id]: true } })),
+      addTime: (seconds) => set((s) => ({ timeSpent: s.timeSpent + seconds })),
+      setCelebrated: (celebrated) => set({ celebrated }),
+      resetVisit: () =>
+        set({
+          memory: initialScores(EXHIBITS),
+          chips: 0,
+          donated: [],
+          visited: {},
+          restoredIds: {},
+          timeSpent: 0,
+          celebrated: false,
+          read: {},
+          done: {},
+        }),
 
       addDonation: (exhibit) =>
         set((s) => ({

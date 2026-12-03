@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Orbitron", "Inter", system-ui, sans-serif;
   --color-night: #0b0d1a;
   --color-ink: #151833;
   --color-past: #f5c26b;
@@ -22,6 +23,13 @@ body {
   min-height: 100svh;
 }
 
+h1,
+h2,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+}
+
 /* Readable mode: bigger text, higher contrast, no decorative fonts */
 html[data-readable="true"] {
   font-size: 120%;
@@ -29,6 +37,13 @@ html[data-readable="true"] {
   line-height: 1.7;
   background: #000;
   color: #fff;
+}
+
+html[data-readable="true"] h1,
+html[data-readable="true"] h2,
+html[data-readable="true"] .font-display {
+  font-family: var(--font-sans);
+  letter-spacing: 0.02em;
 }
 
 /* Reduced motion: honour the user's choice as well as the OS setting */

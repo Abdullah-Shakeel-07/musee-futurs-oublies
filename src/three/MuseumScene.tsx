@@ -3,15 +3,15 @@ import { Canvas } from '@react-three/fiber'
 import { LoadingScreen } from '../components/LoadingScreen'
 import { EXHIBITS } from '../data/exhibits'
 import { useMotionOff } from '../hooks/useMotionOff'
+import { initialDeepLink } from '../lib/deeplink'
 import { useT } from '../i18n'
 import { useMuseumStore } from '../store/useMuseumStore'
-import { useUiStore } from '../store/useUiStore'
+import { isModalOpen, useUiStore } from '../store/useUiStore'
 import { AccessibleList } from './AccessibleList'
-import { setAmbient } from './ambient'
 import { ExhibitOverlay } from './ExhibitOverlay'
 import { Hud } from './Hud'
 import { layoutExhibits, type Placed } from './layout'
-import { clearFocus, nav, railBy, resetNav, skipIntro } from './nav'
+import { clearFocus, flyToExhibit, nav, railBy, resetNav, skipIntro } from './nav'
 import { Scene } from './Scene'
 
 /** If anything in the 3D scene crashes, fall back to the 2D view instead of a blank page. */
@@ -33,6 +33,9 @@ function Ready({ onReady }: { onReady: () => void }) {
   useEffect(onReady, [onReady])
   return null
 }
+
+// a shared link is used once: later visits to the 3D view start at the entrance as usual
+let deepLinkPending = initialDeepLink
 
 const inField = (e: KeyboardEvent) =>
   e.target instanceof HTMLElement &&
@@ -56,17 +59,30 @@ export default function MuseumScene() {
 
   // Camera starts at the entrance (no intro with reduced motion)
   useLayoutEffect(() => {
-    resetNav(motionOff)
-    useUiStore.setState({ introDone: motionOff, openId: null, focusedId: null, currentYear: 2006 })
+    const skip = motionOff || deepLinkPending !== null
+    resetNav(skip)
+    useUiStore.setState({ introDone: skip, openId: null, focusedId: null, currentYear: 2006 })
     return () => {
-      setAmbient(false)
       document.body.style.cursor = ''
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useLayoutEffect(() => {
     nav.placed = new Map(placed.map((p) => [p.exhibit.id, p]))
+    // opening a shared link: start right in front of that exhibit
+    const target = deepLinkPending ? nav.placed.get(deepLinkPending) : undefined
+    if (target) nav.z = nav.targetZ = target.z
   }, [placed])
+
+  // ... then present it once the scene is ready
+  useEffect(() => {
+    if (!ready || !deepLinkPending) return
+    const id = deepLinkPending
+    deepLinkPending = null
+    useUiStore.getState().setFilter('all')
+    flyToExhibit(id)
+    useUiStore.getState().setOpenId(id)
+  }, [ready])
 
   // Pause rendering while the tab is hidden
   useEffect(() => {
@@ -79,7 +95,10 @@ export default function MuseumScene() {
   useEffect(() => {
     const el = wrap.current
     if (!el) return
-    const locked = () => !nav.introDone || useUiStore.getState().openId !== null
+    const locked = () => {
+      const u = useUiStore.getState()
+      return !nav.introDone || u.openId !== null || u.tourActive || isModalOpen(u)
+    }
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
@@ -89,10 +108,13 @@ export default function MuseumScene() {
     let dragging = false
     let lastY = 0
     let startY = 0
+    let samples: { y: number; t: number }[] = []
     const onDown = (e: PointerEvent) => {
       dragging = true
       lastY = startY = e.clientY
       nav.dragged = false
+      nav.velocity = 0
+      samples = [{ y: e.clientY, t: performance.now() }]
     }
     const onMove = (e: PointerEvent) => {
       if (!dragging) return
@@ -100,8 +122,18 @@ export default function MuseumScene() {
       const dy = e.clientY - lastY
       lastY = e.clientY
       if (nav.dragged && !locked()) railBy(dy * 0.05) // swipe up = go forward
+      const now = performance.now()
+      samples.push({ y: e.clientY, t: now })
+      samples = samples.filter((p) => now - p.t < 120)
     }
     const onUp = () => {
+      // keep gliding after a swipe (not with reduced motion)
+      if (dragging && nav.dragged && !locked() && samples.length > 1 && !useMuseumStore.getState().reducedMotion) {
+        const a = samples[0]
+        const b = samples[samples.length - 1]
+        const dt = (b.t - a.t) / 1000
+        if (dt > 0 && performance.now() - b.t < 80) nav.velocity = Math.max(-30, Math.min(30, ((b.y - a.y) / dt) * 0.05))
+      }
       dragging = false
       window.setTimeout(() => (nav.dragged = false), 60)
     }

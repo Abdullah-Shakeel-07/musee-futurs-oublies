@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Text, useCursor } from '@react-three/drei'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
+import { useT } from '../i18n'
 import { useMotionOff } from '../hooks/useMotionOff'
 import { glitch } from '../lib/glitch'
+import { forTroika } from '../lib/text'
 import { flyToExhibit, nav } from './nav'
 import { INITIAL_MEMORY, useMuseumStore } from '../store/useMuseumStore'
-import { useUiStore } from '../store/useUiStore'
+import { isModalOpen, useUiStore } from '../store/useUiStore'
 import { FONT_URL } from './font'
 import { FRAME_H, FRAME_W, FRAME_Y, ROOM_COLORS, type Placed } from './layout'
 import { emojiTexture, softTexture } from './textures'
@@ -29,6 +31,7 @@ export function ExhibitFrame({ placed }: { placed: Placed }) {
   const filter = useUiStore((s) => s.filter)
   const active = useUiStore((s) => s.focusedId === exhibit.id || s.openId === exhibit.id)
   const motionOff = useMotionOff()
+  const t = useT()
 
   const [hovered, setHovered] = useState(false)
   const isFuture = exhibit.era === 'future'
@@ -37,7 +40,7 @@ export function ExhibitFrame({ placed }: { placed: Placed }) {
   useCursor(hovered && !dimmed)
 
   const title = exhibit.title[lang]
-  const shownTitle = fx ? glitch(title, score, exhibit.id).replaceAll('▒', '•') : title
+  const shownTitle = forTroika(fx ? glitch(title, score, exhibit.id) : title)
   const seed = useMemo(() => seedOf(exhibit.id), [exhibit.id])
   const base = useMemo(() => new THREE.Color(ROOM_COLORS[exhibit.room]), [exhibit.room])
   const tmp = useMemo(() => new THREE.Color(), [])
@@ -55,7 +58,12 @@ export function ExhibitFrame({ placed }: { placed: Placed }) {
   const mist = useRef<THREE.SpriteMaterial>(null)
   const yearText = useRef<THREE.Mesh>(null)
   const titleText = useRef<THREE.Mesh>(null)
+  const signText = useRef<THREE.Mesh>(null)
+  const signBar = useRef<THREE.MeshBasicMaterial>(null)
   const glow = useRef(0)
+  // a just-donated exhibit grows into place
+  const fresh = useRef(useUiStore.getState().freshId === exhibit.id)
+  const born = useRef<number | null>(null)
 
   useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.05)
@@ -96,21 +104,31 @@ export function ExhibitFrame({ placed }: { placed: Placed }) {
       pool.current.opacity = (0.16 + 0.22 * glow.current) * (fx ? 0.35 + 0.65 * c : 1) * dim
     }
     if (mist.current) mist.current.opacity = fx ? low * 0.38 * dim : 0
-    for (const ref of [yearText, titleText]) {
-      if (ref.current) (ref.current as TextMesh).fillOpacity = alpha
+    if (signBar.current) {
+      signBar.current.color.copy(base).multiplyScalar(1.4)
+      signBar.current.opacity = (dimmed ? 0.15 : 0.9) * (fx ? 0.45 + 0.55 * c : 1)
+    }
+    for (const ref of [yearText, titleText, signText]) {
+      if (ref.current) (ref.current as TextMesh).fillOpacity = ref === signText ? Math.max(alpha, dimmed ? 0.12 : 0.55) : alpha
     }
     if (inner.current) {
       inner.current.position.x = jitter
       inner.current.scale.x = 1 + jitter * 0.25
     }
     if (outer.current) {
+      if (fresh.current && !motionOff) {
+        born.current ??= t
+        const a = Math.min(1, (t - born.current) / 1.1)
+        outer.current.scale.setScalar(Math.max(0.001, 1 - Math.pow(1 - a, 3)))
+      }
       outer.current.position.y = FRAME_Y + (motionOff ? 0 : Math.sin(t * 0.8 + seed) * 0.05)
     }
   })
 
   const open = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
-    if (dimmed || nav.dragged || e.delta > 6) return
+    const ui = useUiStore.getState()
+    if (dimmed || nav.dragged || e.delta > 6 || ui.tourActive || isModalOpen(ui)) return
     flyToExhibit(exhibit.id)
     useUiStore.getState().setOpenId(exhibit.id)
   }
@@ -174,6 +192,24 @@ export function ExhibitFrame({ placed }: { placed: Placed }) {
           >
             {shownTitle}
           </Text>
+
+          {/* small floating sign with the room name */}
+          <Text
+            ref={signText}
+            renderOrder={5}
+            font={FONT_URL}
+            position={[0, FRAME_H / 2 + 0.38, 0.05]}
+            fontSize={0.13}
+            letterSpacing={0.12}
+            color={ROOM_COLORS[exhibit.room]}
+            anchorY="middle"
+          >
+            {forTroika(t.rooms[exhibit.room]).toUpperCase()}
+          </Text>
+          <mesh position={[0, FRAME_H / 2 + 0.22, 0.03]} renderOrder={4}>
+            <planeGeometry args={[0.9, 0.025]} />
+            <meshBasicMaterial ref={signBar} transparent depthWrite={false} toneMapped={false} />
+          </mesh>
 
           {/* mist drifting in front of fading memories */}
           <sprite renderOrder={6} position={[0, 0, 0.2]} scale={[FRAME_W * 1.5, FRAME_H * 1.5, 1]}>

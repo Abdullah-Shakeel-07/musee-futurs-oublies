@@ -22,6 +22,25 @@ interface UiState {
   currentYear: number
   introDone: boolean
   sound: boolean
+  // --- guided tour (works in both views) ---
+  tourActive: boolean
+  tourPaused: boolean
+  tourIndex: number
+  tourTotal: number
+  /** Exhibit currently being visited */
+  tourId: string | null
+  /** Bumped each time the tour crosses the 2026 portal (triggers the portal effect) */
+  portalPulse: number
+  // --- donations ---
+  donateOpen: boolean
+  onboardingOpen: boolean
+  settingsOpen: boolean
+  finalOpen: boolean
+  /** Exhibit that was just donated (drives the appear effect) */
+  freshId: string | null
+  setDonateOpen: (open: boolean) => void
+  setOnboardingOpen: (open: boolean) => void
+  setSettingsOpen: (open: boolean) => void
   setView: (v: View) => void
   setFilter: (f: RoomFilter) => void
   setHighlight: (id: string | null) => void
@@ -31,6 +50,14 @@ interface UiState {
 }
 
 let n = 0
+
+/** True while any modal dialog is open (3D controls and the tour stand still). */
+export const isModalOpen = (s: {
+  donateOpen: boolean
+  onboardingOpen: boolean
+  settingsOpen: boolean
+  finalOpen: boolean
+}) => s.donateOpen || s.onboardingOpen || s.settingsOpen || s.finalOpen
 
 /** 3D by default — unless WebGL is missing or the visitor prefers reduced motion. */
 const initialView = (): View =>
@@ -50,11 +77,25 @@ export const useUiStore = create<UiState>()((set) => ({
   currentYear: 2006,
   introDone: false,
   sound: false,
-  setView: (view) => set({ view, openId: null, focusedId: null, sound: false }),
+  tourActive: false,
+  tourPaused: false,
+  tourIndex: 0,
+  tourTotal: 0,
+  tourId: null,
+  portalPulse: 0,
+  donateOpen: false,
+  onboardingOpen: false,
+  settingsOpen: false,
+  finalOpen: false,
+  freshId: null,
+  setDonateOpen: (donateOpen) => set({ donateOpen }),
+  setOnboardingOpen: (onboardingOpen) => set({ onboardingOpen }),
+  setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+  setView: (view) => set({ view, openId: null, focusedId: null }),
   setFilter: (filter) => set({ filter }),
   setHighlight: (highlightId) => set({ highlightId }),
   // The invisible suffix lets screen readers re-announce an identical message
-  announce: (msg) => set({ announcement: msg + (n++ % 2 ? '​' : '') }),
+  announce: (msg, quiet = false) => set({ announcement: msg + (n++ % 2 ? '​' : ''), quiet }),
   setOpenId: (openId) => set({ openId }),
   setSound: (sound) => set({ sound }),
 }))

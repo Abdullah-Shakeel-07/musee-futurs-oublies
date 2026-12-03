@@ -1,78 +1,124 @@
-import { lazy, Suspense, useEffect } from 'react'
-import { MotionConfig } from 'framer-motion'
-import { Footer } from './components/Footer'
-import { Header } from './components/Header'
-import { LiveRegion } from './components/LiveRegion'
-import { LoadingScreen } from './components/LoadingScreen'
-import { MemoryMeter } from './components/MemoryMeter'
-import { RoomFilters } from './components/RoomFilters'
-import { Timeline } from './components/Timeline'
-import { useMotionOff } from './hooks/useMotionOff'
-import { useT } from './i18n'
-import { useMuseumStore } from './store/useMuseumStore'
-import { useUiStore } from './store/useUiStore'
+import { lazy, Suspense, useEffect, useState } from "react";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { DonateButton, TourButton } from "./components/ActionButtons";
+import { DonateModal } from "./components/DonateModal";
+import { FinalScreen } from "./components/FinalScreen";
+import { Onboarding } from "./components/Onboarding";
+import { SearchBox } from "./components/SearchBox";
+import { SettingsPanel } from "./components/SettingsPanel";
+import { Footer } from "./components/Footer";
+import { Header } from "./components/Header";
+import { LiveRegion } from "./components/LiveRegion";
+import { LoadingScreen } from "./components/LoadingScreen";
+import { MemoryMeter } from "./components/MemoryMeter";
+import { NotFound } from "./components/NotFound";
+import { PortalFlash } from "./components/PortalFlash";
+import { RoomFilters } from "./components/RoomFilters";
+import { Timeline } from "./components/Timeline";
+import { TourBar } from "./components/TourBar";
+import { useDeepLink } from "./hooks/useDeepLink";
+import { useMotionOff } from "./hooks/useMotionOff";
+import { useTimeSpent } from "./hooks/useTimeSpent";
+import { useT } from "./i18n";
+import { useMuseumStore } from "./store/useMuseumStore";
+import { useUiStore } from "./store/useUiStore";
 
 // three.js is only downloaded when the 3D museum is shown
-const MuseumScene = lazy(() => import('./three/MuseumScene'))
+const MuseumScene = lazy(() => import("./three/MuseumScene"));
 
-const DECAY_INTERVAL_MS = 30_000
+const DECAY_INTERVAL_MS = 30_000;
 
-function App() {
-  const t = useT()
-  const off = useMotionOff()
-  const view = useUiStore((s) => s.view)
-  const language = useMuseumStore((s) => s.language)
-  const readableMode = useMuseumStore((s) => s.readableMode)
-  const decay = useMuseumStore((s) => s.decay)
+function Museum() {
+  const t = useT();
+  const off = useMotionOff();
+  const view = useUiStore((s) => s.view);
+  const language = useMuseumStore((s) => s.language);
+  const readableMode = useMuseumStore((s) => s.readableMode);
+  const decay = useMuseumStore((s) => s.decay);
 
   useEffect(() => {
-    const root = document.documentElement
-    root.lang = language
-    root.dataset.readable = String(readableMode)
-    root.dataset.reducedMotion = String(off)
-    document.title = t.title
-  }, [language, readableMode, off, t.title])
+    const root = document.documentElement;
+    root.lang = language;
+    root.dataset.readable = String(readableMode);
+    root.dataset.reducedMotion = String(off);
+    document.title = t.title;
+  }, [language, readableMode, off, t.title]);
 
   // The 3D museum fills the screen: no page scrolling behind it
   useEffect(() => {
-    document.body.style.overflow = view === '3d' ? 'hidden' : ''
+    document.body.style.overflow = view === "3d" ? "hidden" : "";
     return () => {
-      document.body.style.overflow = ''
-    }
-  }, [view])
+      document.body.style.overflow = "";
+    };
+  }, [view]);
+
+  useDeepLink();
+  useTimeSpent();
 
   // Time is running out: memories fade every 30 seconds
   useEffect(() => {
-    const id = window.setInterval(decay, DECAY_INTERVAL_MS)
-    return () => window.clearInterval(id)
-  }, [decay])
+    const id = window.setInterval(decay, DECAY_INTERVAL_MS);
+    return () => window.clearInterval(id);
+  }, [decay]);
 
   return (
-    <MotionConfig reducedMotion={off ? 'always' : 'user'}>
-      {view === '3d' ? (
-        <Suspense fallback={<LoadingScreen />}>
-          <MuseumScene />
-        </Suspense>
-      ) : (
-        <>
-          <a
-            href="#main"
-            className="sr-only z-50 rounded bg-white px-4 py-2 font-semibold text-night focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
-          >
-            {t.skip}
-          </a>
-          <Header />
-          <MemoryMeter />
-          <main id="main" tabIndex={-1} className="outline-none">
-            <RoomFilters />
-            <Timeline />
-          </main>
-          <Footer />
-        </>
-      )}
+    <MotionConfig reducedMotion={off ? "always" : "user"}>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={view}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: off ? 0 : 0.35 }}
+        >
+          {view === "3d" ? (
+            <Suspense fallback={<LoadingScreen />}>
+              <MuseumScene />
+            </Suspense>
+          ) : (
+            <>
+              <a
+                href="#main"
+                className="sr-only z-50 rounded bg-white px-4 py-2 font-semibold text-night focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+              >
+                {t.skip}
+              </a>
+              <Header />
+              <MemoryMeter />
+              <main id="main" tabIndex={-1} className="outline-none">
+                <RoomFilters />
+                <div className="mx-auto -mt-2 mb-6 flex max-w-3xl flex-wrap items-center justify-center gap-2 px-5">
+                  <SearchBox className="w-full max-w-xs" />
+                  <TourButton />
+                  <DonateButton />
+                </div>
+                <Timeline />
+              </main>
+              <Footer />
+            </>
+          )}
+        </motion.div>
+      </AnimatePresence>
+      <TourBar />
+      <DonateModal />
+      <Onboarding />
+      <SettingsPanel />
+      <FinalScreen />
+      <PortalFlash />
       <LiveRegion />
     </MotionConfig>
-  )
+  );
 }
 
-export default App
+/** Tiny router: the museum lives at "/", every other path is a lost year. */
+function App() {
+  const [path, setPath] = useState(() => window.location.pathname);
+  useEffect(() => {
+    const onPop = () => setPath(window.location.pathname);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  return path === "/" || path === "/index.html" ? <Museum /> : <NotFound />;
+}
+
+export default App;

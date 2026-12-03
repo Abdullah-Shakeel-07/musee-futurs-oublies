@@ -12,11 +12,15 @@ export const nav = {
   targetZ: RAIL_MIN_Z,
   introT: 0,
   introDone: false,
+  /** true once the camera has finished flying to its target (written by the scene) */
+  settled: false,
   focusId: null as string | null,
   placed: new Map<string, Placed>(),
   /** true while a pointer drag is in progress (so it is not taken for a click) */
   dragged: false,
   keys: { fwd: false, back: false },
+  /** touch inertia after a swipe (m/s along the rail, negative = forward) */
+  velocity: 0,
 }
 
 export const clampZ = (z: number) => Math.min(RAIL_MIN_Z, Math.max(RAIL_MAX_Z, z))
@@ -25,8 +29,10 @@ export function resetNav(skipIntro: boolean) {
   nav.z = nav.targetZ = RAIL_MIN_Z
   nav.introT = skipIntro ? 1 : 0
   nav.introDone = skipIntro
+  nav.settled = false
   nav.focusId = null
   nav.keys.fwd = nav.keys.back = false
+  nav.velocity = 0
 }
 
 export function clearFocus() {

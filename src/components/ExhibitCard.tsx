@@ -1,12 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { getExhibit } from '../data/exhibits'
+import { EXHIBITS, getExhibit } from '../data/exhibits'
 import { glitch } from '../lib/glitch'
 import { goToExhibit } from '../lib/navigate'
+import { exhibitUrl } from '../lib/deeplink'
+import { shareOrCopy } from '../lib/share'
 import { useT } from '../i18n'
 import { INITIAL_MEMORY, useMuseumStore } from '../store/useMuseumStore'
 import { useUiStore } from '../store/useUiStore'
+import { ROOM_COLORS } from '../three/layout'
 import type { Exhibit } from '../types'
+import { CardSparkles } from './CardSparkles'
 import { Quiz } from './Quiz'
 
 const READ_REWARD = 15
@@ -15,39 +19,67 @@ const LISTEN_REWARD = 25
 const action =
   'inline-flex items-center gap-1.5 rounded-full border border-white/25 px-3.5 py-1.5 text-sm font-medium text-slate-100 transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50'
 
-export function ExhibitCard({ exhibit }: { exhibit: Exhibit }) {
+/**
+ * One exhibit. `detail` is the roomy layout used in the 3D overlay: big icon,
+ * full text and the "what this made possible" list.
+ */
+export function ExhibitCard({ exhibit, detail = false }: { exhibit: Exhibit; detail?: boolean }) {
   const t = useT()
   const lang = useMuseumStore((s) => s.language)
   const readable = useMuseumStore((s) => s.readableMode)
   const score = useMuseumStore((s) => s.memory[exhibit.id] ?? INITIAL_MEMORY)
   const done = useMuseumStore((s) => s.done)
-  const markDone = useMuseumStore((s) => s.markDone)
-  const restore = useMuseumStore((s) => s.restore)
+  const donated = useMuseumStore((s) => s.donated)
+  const claimReward = useMuseumStore((s) => s.claimReward)
+  const markVisited = useMuseumStore((s) => s.markVisited)
   const announce = useUiStore((s) => s.announce)
   const highlighted = useUiStore((s) => s.highlightId === exhibit.id)
+  const fresh = useUiStore((s) => s.freshId === exhibit.id)
 
   const isFuture = exhibit.era === 'future'
   const fx = isFuture && !readable // fading + glitch effects
   const title = exhibit.title[lang]
   const root = exhibit.roots ? getExhibit(exhibit.roots) : undefined
+  // past exhibits: the futures that grew from them
+  const children = !isFuture
+    ? [...EXHIBITS, ...donated].filter((e) => e.roots === exhibit.id)
+    : []
 
   const [expanded, setExpanded] = useState(false)
   const [quizOpen, setQuizOpen] = useState(false)
   const [speaking, setSpeaking] = useState(false)
   const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window
+  const ref = useRef<HTMLElement>(null)
 
   // Stop speaking if the card goes away
   useEffect(() => () => {
     if (canSpeak) window.speechSynthesis.cancel()
   }, [canSpeak])
 
+  // "Visited" = the card stayed in view for a moment (2D list and 3D overlay alike)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    let timer = 0
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        window.clearTimeout(timer)
+        if (entry.isIntersecting) timer = window.setTimeout(() => markVisited(exhibit.id), 1500)
+      },
+      { threshold: 0.4 },
+    )
+    io.observe(el)
+    return () => {
+      io.disconnect()
+      window.clearTimeout(timer)
+    }
+  }, [exhibit.id, markVisited])
+
   const reward = (key: string, amount: number) => {
-    if (done[key]) return
-    markDone(key)
-    restore(exhibit.id, amount)
-    announce(`${t.gained(amount)} — ${title}`)
+    if (claimReward(key, exhibit.id, amount) > 0) announce(`${t.gained(amount)} — ${title}`)
   }
 
+  const readDone = !!done[`read:${exhibit.id}`]
   const onRead = () => {
     setExpanded((v) => !v)
     reward(`read:${exhibit.id}`, READ_REWARD)
@@ -72,6 +104,12 @@ export function ExhibitCard({ exhibit }: { exhibit: Exhibit }) {
     reward(`listen:${exhibit.id}`, LISTEN_REWARD)
   }
 
+  const onShare = async () => {
+    const r = await shareOrCopy({ title, text: exhibit.text[lang].slice(0, 120), url: exhibitUrl(exhibit.id) })
+    if (r === 'copied') announce(t.linkCopied)
+    else if (r === 'failed') announce(t.linkFailed)
+  }
+
   const clarity = score / 100
   const fadeStyle = fx
     ? {
@@ -82,9 +120,11 @@ export function ExhibitCard({ exhibit }: { exhibit: Exhibit }) {
 
   const shownTitle = fx ? glitch(title, score, exhibit.id) : title
   const solved = !!done[`quiz:${exhibit.id}`]
+  const room = ROOM_COLORS[exhibit.room]
 
   return (
     <motion.article
+      ref={ref}
       id={`exhibit-${exhibit.id}`}
       tabIndex={-1}
       aria-labelledby={`title-${exhibit.id}`}
@@ -92,9 +132,9 @@ export function ExhibitCard({ exhibit }: { exhibit: Exhibit }) {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-40px' }}
       transition={{ duration: 0.5 }}
-      className={`rounded-2xl border bg-white/[0.04] p-5 shadow-lg outline-none focus-visible:ring-4 focus-visible:ring-amber-200 ${
-        isFuture ? 'border-future/30' : 'border-past/30'
-      } ${highlighted ? 'ring-4 ring-memory' : ''}`}
+      className={`relative rounded-2xl border bg-white/[0.04] shadow-lg outline-none focus-visible:ring-4 focus-visible:ring-amber-200 ${
+        detail ? 'p-5 sm:p-6' : 'p-5'
+      } ${isFuture ? 'border-future/30' : 'border-past/30'} ${highlighted ? 'ring-4 ring-memory' : ''}`}
     >
       <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wide uppercase">
         <span
@@ -104,36 +144,46 @@ export function ExhibitCard({ exhibit }: { exhibit: Exhibit }) {
         >
           {isFuture ? t.future : t.past}
         </span>
-        <span className="text-slate-300">{exhibit.year}</span>
-        <span className="text-slate-400">· {t.rooms[exhibit.room]}</span>
+        <span
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-2.5 py-1 text-slate-200"
+        >
+          <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: room }} />
+          {t.rooms[exhibit.room]}
+        </span>
+        <span className="font-display text-sm text-slate-100">{exhibit.year}</span>
       </div>
 
       <div
         style={fadeStyle}
         className="transition-[filter,opacity] duration-1000 motion-reduce:transition-none"
       >
-        <div className="flex items-start gap-3">
-          <span aria-hidden="true" className="text-4xl leading-none">
+        <div className={`flex items-start ${detail ? 'flex-col gap-3 sm:flex-row sm:gap-4' : 'gap-3'}`}>
+          <span aria-hidden="true" className={`leading-none ${detail ? 'text-6xl' : 'text-4xl'}`}>
             {exhibit.icon}
           </span>
           <h3
             id={`title-${exhibit.id}`}
             aria-label={title}
-            className="text-xl leading-snug font-bold text-white"
+            className={`leading-snug font-bold text-white ${detail ? 'text-2xl' : 'text-xl'}`}
           >
             <span aria-hidden="true">{shownTitle}</span>
           </h3>
         </div>
         <p
-          className={`mt-3 leading-relaxed text-slate-200 ${
-            isFuture && !expanded ? 'line-clamp-3' : ''
+          className={`mt-3 leading-relaxed text-slate-200 ${detail ? 'text-base sm:text-lg' : ''} ${
+            isFuture && !detail && !expanded ? 'line-clamp-3' : ''
           }`}
         >
           {exhibit.text[lang]}
         </p>
       </div>
 
-      {exhibit.author && <p className="mt-2 text-sm text-slate-400">— {exhibit.author}</p>}
+      {exhibit.donated && (
+        <p className="mt-3 text-sm font-medium text-memory">
+          ✨ {exhibit.author ? t.donatedBy(exhibit.author) : t.donatedAnon}
+        </p>
+      )}
+      {fresh && <CardSparkles />}
 
       {isFuture ? (
         <>
@@ -169,8 +219,13 @@ export function ExhibitCard({ exhibit }: { exhibit: Exhibit }) {
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" className={action} aria-expanded={expanded} onClick={onRead}>
-              📖 {expanded ? t.readLess : t.read}
+            <button
+              type="button"
+              className={action}
+              aria-expanded={detail ? undefined : expanded}
+              onClick={onRead}
+            >
+              📖 {detail ? (readDone ? `✓ ${t.readDone}` : t.read) : expanded ? t.readLess : t.read}
             </button>
             <button
               type="button"
@@ -182,32 +237,66 @@ export function ExhibitCard({ exhibit }: { exhibit: Exhibit }) {
             >
               🔊 {speaking ? t.stopListening : t.listen}
             </button>
-            <button
-              type="button"
-              className={action}
-              onClick={() => setQuizOpen((v) => !v)}
-              disabled={!root || solved}
-              aria-expanded={solved ? undefined : quizOpen}
-            >
-              💭 {solved ? `✓ ${t.remembered}` : t.remember}
+            {!exhibit.donated && (
+              <button
+                type="button"
+                className={action}
+                onClick={() => setQuizOpen((v) => !v)}
+                disabled={!root || solved}
+                aria-expanded={solved ? undefined : quizOpen}
+              >
+                💭 {solved ? `✓ ${t.remembered}` : t.remember}
+              </button>
+            )}
+            <button type="button" className={action} onClick={onShare}>
+              🔗 {t.copyLink}
             </button>
           </div>
 
           <AnimatePresence>
-            {quizOpen && !solved && <Quiz exhibit={exhibit} onClose={() => setQuizOpen(false)} />}
+            {quizOpen && !solved && !exhibit.donated && (
+              <Quiz exhibit={exhibit} onClose={() => setQuizOpen(false)} />
+            )}
           </AnimatePresence>
         </>
       ) : (
-        exhibit.source && (
-          <a
-            href={exhibit.source}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-4 inline-block text-sm font-medium text-past underline underline-offset-2 hover:text-white"
-          >
-            {t.learnMore} ↗
-          </a>
-        )
+        <>
+          {children.length > 0 && (
+            <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+              <h4 className="text-xs font-semibold tracking-wide text-memory uppercase">
+                {t.madePossible}
+              </h4>
+              <ul className="mt-2 flex flex-col gap-1.5">
+                {children.map((c) => (
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      onClick={() => goToExhibit(c.id)}
+                      className="text-left text-sm font-medium text-future underline underline-offset-2 hover:text-white"
+                    >
+                      {c.icon} {c.title[lang]} ({c.year})
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            {exhibit.source && (
+              <a
+                href={exhibit.source}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm font-medium text-past underline underline-offset-2 hover:text-white"
+              >
+                {t.learnMore} ↗
+              </a>
+            )}
+            <button type="button" className={action} onClick={onShare}>
+              🔗 {t.copyLink}
+            </button>
+          </div>
+        </>
       )}
     </motion.article>
   )

@@ -3,7 +3,9 @@ import { Text } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { FONT_URL } from './font'
+import { useUiStore } from '../store/useUiStore'
 import { nav } from './nav'
+import { burstApi } from './burst'
 
 const vertexShader = /* glsl */ `
 varying vec2 vUv;
@@ -58,6 +60,9 @@ export function Portal({
 }: PortalProps) {
   const group = useRef<THREE.Group>(null)
   const ring2 = useRef<THREE.Mesh>(null)
+  const ring1Mat = useRef<THREE.MeshBasicMaterial>(null)
+  const lastPulse = useRef(useUiStore.getState().portalPulse)
+  const pulseT = useRef(0)
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
@@ -69,7 +74,22 @@ export function Portal({
   )
   const ringColor = useMemo(() => new THREE.Color(colorB).multiplyScalar(2.6), [colorB])
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, rawDt) => {
+    // the guided tour crosses the 2026 portal: it flares up
+    const pulse = useUiStore.getState().portalPulse
+    if (!entrance && pulse !== lastPulse.current) {
+      lastPulse.current = pulse
+      pulseT.current = 1
+      for (const [dx, dy] of [[0, radius], [-radius, 0], [radius, 0], [0, -radius * 0.2]]) {
+        burstApi.spawn(position[0] + dx, position[1] + dy, position[2], '#c4b5fd', 70)
+      }
+    }
+    if (pulseT.current > 0) pulseT.current = Math.max(0, pulseT.current - Math.min(rawDt, 0.05) / 1.6)
+    const p = motionOff ? 0 : pulseT.current
+    uniforms.uAlpha.value = alpha + p * 1.1
+    if (ring1Mat.current) ring1Mat.current.color.copy(ringColor).multiplyScalar(1 + p * 2.5)
+    if (!entrance && group.current) group.current.scale.setScalar(1 + p * 0.18)
+
     if (!motionOff) {
       uniforms.uTime.value = clock.elapsedTime
       if (ring2.current) ring2.current.rotation.z = clock.elapsedTime * 0.25
@@ -84,7 +104,7 @@ export function Portal({
     <group ref={group} position={position}>
       <mesh>
         <torusGeometry args={[radius, 0.12, 8, 72]} />
-        <meshBasicMaterial color={ringColor} toneMapped={false} />
+        <meshBasicMaterial ref={ring1Mat} color={ringColor} toneMapped={false} />
       </mesh>
       <mesh ref={ring2}>
         <torusGeometry args={[radius * 0.86, 0.04, 6, 72]} />

@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { FRAME_Y } from './layout'
 import { playChime } from './ambient'
+import { burstApi } from './burst'
 import { nav } from './nav'
 import { useMuseumStore } from '../store/useMuseumStore'
 import { ROOM_COLORS } from './layout'
@@ -91,9 +92,9 @@ export function Bursts({ motionOff }: { motionOff: boolean }) {
   )
 
   useEffect(() => {
-    const spawn = (x: number, y: number, z: number, hex: string) => {
+    const spawn = (x: number, y: number, z: number, hex: string, count = PER_BURST) => {
       const c = new THREE.Color(hex).multiplyScalar(2.4)
-      for (let k = 0; k < PER_BURST; k++) {
+      for (let k = 0; k < count; k++) {
         const i = data.head
         data.head = (data.head + 1) % CAP
         const th = Math.random() * Math.PI * 2
@@ -108,7 +109,22 @@ export function Bursts({ motionOff }: { motionOff: boolean }) {
         data.life[i] = 1
       }
     }
-    return useMuseumStore.subscribe((s, prev) => {
+    burstApi.spawn = (x, y, z, hex, count) => {
+      if (!motionOff) spawn(x, y, z, hex, count)
+    }
+    const unsubscribe = useMuseumStore.subscribe((s, prev) => {
+      if (s.donated.length > prev.donated.length) {
+        // a visitor donated a memory: its frame appears in a shower of light
+        const added = s.donated.slice(prev.donated.length)
+        window.setTimeout(() => {
+          for (const ex of added) {
+            const p = nav.placed.get(ex.id)
+            if (!p) continue
+            playChime()
+            spawn(p.x - p.side * 0.7, FRAME_Y, p.z, ROOM_COLORS[ex.room], 140)
+          }
+        }, 350)
+      }
       for (const [id, v] of Object.entries(s.memory)) {
         if (v <= (prev.memory[id] ?? v)) continue
         const p = nav.placed.get(id)
@@ -117,6 +133,10 @@ export function Bursts({ motionOff }: { motionOff: boolean }) {
         if (!motionOff) spawn(p.x - p.side * 0.7, FRAME_Y, p.z, ROOM_COLORS[p.exhibit.room])
       }
     })
+    return () => {
+      unsubscribe()
+      burstApi.spawn = () => {}
+    }
   }, [data, motionOff])
 
   useFrame((_, rawDt) => {

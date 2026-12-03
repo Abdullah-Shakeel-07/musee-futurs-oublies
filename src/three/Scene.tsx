@@ -60,6 +60,12 @@ function CameraRig({ motionOff }: { motionOff: boolean }) {
     if (!nav.focusId) {
       const k = (nav.keys.fwd ? 1 : 0) - (nav.keys.back ? 1 : 0)
       if (k) nav.targetZ = clampZ(nav.targetZ - k * 11 * dt)
+      if (Math.abs(nav.velocity) > 0.05) {
+        nav.targetZ = clampZ(nav.targetZ + nav.velocity * dt)
+        nav.velocity *= Math.exp(-dt * 3.5)
+      } else nav.velocity = 0
+    } else {
+      nav.velocity = 0
     }
     const k = motionOff ? 1 : 1 - Math.exp(-dt * 3.2)
     nav.z += (nav.targetZ - nav.z) * k
@@ -81,6 +87,7 @@ function CameraRig({ motionOff }: { motionOff: boolean }) {
       target.set(pointer.x * 1.6 * sway, 1.55 + pointer.y * 0.5 * sway, nav.z - 8)
     }
     camera.position.lerp(wantPos, k)
+    nav.settled = camera.position.distanceTo(wantPos) < 0.15 && Math.abs(nav.targetZ - nav.z) < 0.2
     m.lookAt(camera.position, target, UP)
     q.setFromRotationMatrix(m)
     camera.quaternion.slerp(q, k)

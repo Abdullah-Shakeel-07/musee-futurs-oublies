@@ -37,11 +37,25 @@ export interface Placed {
   index: number
 }
 
-/** Chronological order, alternating walls, never overlapping on the same wall. */
+export const ROOM_ICONS: Record<Room, string> = {
+  health: '🧬',
+  space: '🚀',
+  planet: '🌍',
+  digital: '💻',
+  society: '🤝',
+}
+
+/**
+ * Chronological order, alternating walls, never overlapping on the same wall.
+ * Donated exhibits are placed afterwards on the emptier wall, so adding one
+ * never moves the existing frames.
+ */
 export function layoutExhibits(list: Exhibit[]): Placed[] {
-  const sorted = [...list].sort((a, b) => a.year - b.year || a.id.localeCompare(b.id))
+  const byYear = (a: Exhibit, b: Exhibit) => a.year - b.year || a.id.localeCompare(b.id)
+  const base = list.filter((e) => !e.donated).sort(byYear)
+  const extra = list.filter((e) => e.donated).sort(byYear)
   const lastZ = { '-1': Infinity, '1': Infinity }
-  return sorted.map((exhibit, index) => {
+  const out: Placed[] = base.map((exhibit, index) => {
     const side: -1 | 1 = index % 2 === 0 ? -1 : 1
     let z = yearToZ(exhibit.year)
     const prev = lastZ[String(side) as '-1' | '1']
@@ -49,4 +63,19 @@ export function layoutExhibits(list: Exhibit[]): Placed[] {
     lastZ[String(side) as '-1' | '1'] = z
     return { exhibit, x: side * WALL_X, z, side, index }
   })
+
+  for (const exhibit of extra) {
+    let z = yearToZ(exhibit.year)
+    const nearest = (side: -1 | 1) =>
+      Math.min(Infinity, ...out.filter((p) => p.side === side).map((p) => Math.abs(p.z - z)))
+    const side: -1 | 1 = nearest(-1) >= nearest(1) ? -1 : 1
+    for (let guard = 0; guard < 40 && out.some((p) => p.side === side && Math.abs(p.z - z) < MIN_GAP); guard++) {
+      z -= 0.5 // slide down the corridor until there is room
+    }
+    z = Math.max(z, CORRIDOR_END + 4)
+    out.push({ exhibit, x: side * WALL_X, z, side, index: 0 })
+  }
+  return out
+    .sort((a, b) => b.z - a.z || a.exhibit.id.localeCompare(b.exhibit.id))
+    .map((p, index) => ({ ...p, index }))
 }

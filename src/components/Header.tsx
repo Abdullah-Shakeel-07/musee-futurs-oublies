@@ -4,6 +4,7 @@ import { useMuseumStore } from '../store/useMuseumStore'
 import { webglAvailable } from '../lib/webgl'
 import { useUiStore } from '../store/useUiStore'
 import type { Lang } from '../types'
+import { HelpButton, SettingsButton } from './ActionButtons'
 
 const btn =
   'rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ' +
@@ -28,8 +29,7 @@ export function Toggle({
 
 export function Header() {
   const t = useT()
-  const { language, setLanguage, readableMode, setReadableMode, reducedMotion, setReducedMotion } =
-    useMuseumStore()
+  const { language, setLanguage, readableMode, setReadableMode } = useMuseumStore()
   const setView = useUiStore((s) => s.setView)
 
   return (
@@ -58,9 +58,8 @@ export function Header() {
             {t.view3d}
           </button>
         )}
-        <Toggle pressed={reducedMotion} onClick={() => setReducedMotion(!reducedMotion)}>
-          {t.reducedMotion}
-        </Toggle>
+        <HelpButton />
+        <SettingsButton />
       </div>
 
       <motion.div
@@ -70,7 +69,7 @@ export function Header() {
         className="mx-auto mt-10 max-w-3xl"
       >
         <p aria-hidden="true" className="text-4xl">🕰️</p>
-        <h1 className="mt-3 text-4xl leading-tight font-bold tracking-tight text-white sm:text-6xl">
+        <h1 className="mt-3 text-3xl leading-tight font-bold tracking-tight text-white sm:text-5xl">
           {t.title}
         </h1>
         <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">

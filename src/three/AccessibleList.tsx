@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useT } from '../i18n'
 import { useMuseumStore } from '../store/useMuseumStore'
-import { useUiStore } from '../store/useUiStore'
+import { isModalOpen, useUiStore } from '../store/useUiStore'
 import type { Placed } from './layout'
 import { flyToExhibit, nav } from './nav'
 
@@ -23,7 +23,8 @@ export function AccessibleList({ placed }: { placed: Placed[] }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
-      if (e.ctrlKey || e.metaKey || e.altKey || inField(e) || useUiStore.getState().openId) return
+      const u = useUiStore.getState()
+      if (e.ctrlKey || e.metaKey || e.altKey || inField(e) || u.openId || u.tourActive || isModalOpen(u)) return
       if (!nav.introDone) return
       const dir = e.key === 'ArrowRight' ? 1 : -1
       const cur = useUiStore.getState().focusedId
@@ -61,8 +62,11 @@ export function AccessibleList({ placed }: { placed: Placed[] }) {
                 exhibit.era === 'future' ? t.future : t.past,
                 mem,
               )}
-              onFocus={() => flyToExhibit(exhibit.id)}
+              onFocus={() => {
+                if (!useUiStore.getState().tourActive) flyToExhibit(exhibit.id)
+              }}
               onClick={() => {
+                if (useUiStore.getState().tourActive) return
                 flyToExhibit(exhibit.id)
                 useUiStore.getState().setOpenId(exhibit.id)
               }}
