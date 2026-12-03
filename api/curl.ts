@@ -44,7 +44,7 @@ const T = {
       ['/help', 'aide et exemples'],
       ['-d action=listen /exhibit/<id>/restore', 'restaurer un souvenir (POST)'],
     ],
-    options: 'Options : ?lang=en (English)   ?color=0 (sans couleurs)',
+    options: `English : curl -sL ${SITE}/en (ou ?lang=en). Sans couleurs : ?color=0.`,
     cryptic: 'Le terminal se souvient de ce que le navigateur oublie…',
     past: 'ARCHIVES RÉELLES 2006–2026',
     future: 'SOUVENIRS DU FUTUR 2026–2046 (imaginés)',
@@ -75,7 +75,7 @@ const T = {
     helpLines: [
       'Chaque écran est du texte brut en 80 colonnes, UTF-8.',
       'Couleurs ANSI par défaut ; ajoutez ?color=0 pour les retirer.',
-      'Langue : ?lang=fr (défaut) ou ?lang=en.',
+      'Langue : /fr (défaut) ou /en devant le chemin (/en/timeline), ou ?lang=en.',
       'Windows : utilisez curl.exe.',
     ],
     example: 'Exemples',
@@ -97,7 +97,7 @@ const T = {
       ['/help', 'help and examples'],
       ['-d action=listen /exhibit/<id>/restore', 'restore a memory (POST)'],
     ],
-    options: 'Options: ?lang=fr (Français)   ?color=0 (no colours)',
+    options: `Français : curl -sL ${SITE}/fr (or ?lang=fr). No colours: ?color=0.`,
     cryptic: 'The terminal remembers what the browser forgets…',
     past: 'REAL ARCHIVES 2006–2026',
     future: 'MEMORIES OF THE FUTURE 2026–2046 (imagined)',
@@ -128,7 +128,7 @@ const T = {
     helpLines: [
       'Every screen is plain text, 80 columns, UTF-8.',
       'ANSI colours are on by default; add ?color=0 to remove them.',
-      'Language: ?lang=fr (default) or ?lang=en.',
+      'Language: /fr (default) or /en before the path (/en/timeline), or ?lang=en.',
       'Windows: use curl.exe.',
     ],
     example: 'Examples',
@@ -220,7 +220,7 @@ function home(c: Ctx): string[] {
     for (const l of lines) out.push(paint(c.s, 'green', l))
     out.push(`    ${what}`)
   }
-  out.push('', paint(c.s, 'grey', c.t.options), '')
+  out.push('', ...wrap(c.t.options).map((l) => paint(c.s, 'grey', l)), '')
   out.push(paint(c.s, 'dim', center(c.t.cryptic)))
   out.push(...footer(c))
   return out
@@ -327,8 +327,13 @@ function text(lines: string[], status = 200): Response {
 
 async function handle(request: Request): Promise<Response> {
   const url = new URL(request.url)
-  const path = (url.searchParams.get('path') ?? url.pathname).replace(/\/+$/, '') || '/'
-  const lang: Lang = url.searchParams.get('lang') === 'en' ? 'en' : 'fr'
+  let path = (url.searchParams.get('path') ?? url.pathname).replace(/\/+$/, '') || '/'
+  // Language: /en or /fr prefix, ?lang=, or an explicit Accept-Language; French by default.
+  const prefix = path.match(/^\/(en|fr)(?=\/|$)/)
+  if (prefix) path = path.slice(3) || '/'
+  const asked = prefix?.[1] ?? url.searchParams.get('lang')
+  const acceptsEn = /^\s*en\b/i.test(request.headers.get('accept-language') ?? '')
+  const lang: Lang = asked === 'en' || (!asked && acceptsEn) ? 'en' : 'fr'
   const color = url.searchParams.get('color') !== '0' && !process.env.NO_COLOR
   const state = await loadState()
   const c: Ctx = { lang, t: T[lang], s: { color }, state }
