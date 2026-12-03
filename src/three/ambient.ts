@@ -72,3 +72,53 @@ export function playChime() {
     osc.stop(t + delay + 1.4)
   }
 }
+
+/** Distant hum (staircase, vault). Only audible if the visitor switched sound on. */
+let hum: { gain: GainNode; oscs: OscillatorNode[] } | null = null
+export function setHum(on: boolean) {
+  if (on && enabled && ctx && master && !hum) {
+    const gain = ctx.createGain()
+    gain.gain.value = 0
+    const lp = ctx.createBiquadFilter()
+    lp.type = 'lowpass'
+    lp.frequency.value = 260
+    gain.connect(lp).connect(master)
+    const oscs = [55, 82.4, 110.6].map((f, i) => {
+      const o = ctx!.createOscillator()
+      o.type = i === 0 ? 'sine' : 'triangle'
+      o.frequency.value = f
+      o.connect(gain)
+      o.start()
+      return o
+    })
+    gain.gain.setTargetAtTime(0.22, ctx.currentTime, 0.6)
+    hum = { gain, oscs }
+  } else if (!on && hum) {
+    const h = hum
+    hum = null
+    if (ctx) h.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.4)
+    window.setTimeout(() => h.oscs.forEach((o) => o.stop()), 1800)
+  }
+}
+
+/** A short rising or falling sweep (doors, vault, portal). */
+export function playSweep(up = true, seconds = 1.6) {
+  if (!enabled || !ctx || !master) return
+  const t = ctx.currentTime
+  const osc = ctx.createOscillator()
+  const g = ctx.createGain()
+  osc.type = 'sawtooth'
+  const lo = 70
+  const hi = 520
+  osc.frequency.setValueAtTime(up ? lo : hi, t)
+  osc.frequency.exponentialRampToValueAtTime(up ? hi : lo, t + seconds)
+  const lp = ctx.createBiquadFilter()
+  lp.type = 'lowpass'
+  lp.frequency.value = 900
+  g.gain.setValueAtTime(0, t)
+  g.gain.linearRampToValueAtTime(0.12, t + seconds * 0.3)
+  g.gain.exponentialRampToValueAtTime(0.001, t + seconds)
+  osc.connect(lp).connect(g).connect(master)
+  osc.start(t)
+  osc.stop(t + seconds + 0.1)
+}

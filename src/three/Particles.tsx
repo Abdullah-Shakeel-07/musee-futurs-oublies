@@ -17,6 +17,8 @@ export function Dust({
   color,
   size = 0.09,
   motionOff,
+  width = 8.6,
+  height = 5.6,
 }: {
   count: number
   zFrom: number
@@ -24,6 +26,8 @@ export function Dust({
   color: string
   size?: number
   motionOff: boolean
+  width?: number
+  height?: number
 }) {
   const ref = useRef<THREE.Points>(null)
   const { positions, speeds } = useMemo(() => {
@@ -31,13 +35,13 @@ export function Dust({
     const p = new Float32Array(count * 3)
     const s = new Float32Array(count)
     for (let i = 0; i < count; i++) {
-      p[i * 3] = (r() - 0.5) * 8.6
-      p[i * 3 + 1] = r() * 5.6
+      p[i * 3] = (r() - 0.5) * width
+      p[i * 3 + 1] = r() * height
       p[i * 3 + 2] = zFrom + r() * (zTo - zFrom)
       s[i] = 0.08 + r() * 0.22
     }
     return { positions: p, speeds: s }
-  }, [count, zFrom, zTo])
+  }, [count, zFrom, zTo, width, height])
   const col = useMemo(() => new THREE.Color(color).multiplyScalar(2), [color])
 
   useFrame(({ clock }, rawDt) => {
@@ -46,7 +50,7 @@ export function Dust({
     const t = clock.elapsedTime
     for (let i = 0; i < count; i++) {
       let y = positions[i * 3 + 1] + speeds[i] * dt
-      if (y > 5.8) y = 0
+      if (y > height + 0.2) y = 0
       positions[i * 3 + 1] = y
       positions[i * 3] += Math.sin(t * 0.4 + i) * 0.002
     }

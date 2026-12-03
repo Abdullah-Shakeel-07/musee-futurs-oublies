@@ -6,7 +6,7 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { EXHIBITS } from '../data/exhibits'
-import type { Exhibit, Lang } from '../types'
+import type { Exhibit, Lang, Scene } from '../types'
 
 export const INITIAL_MEMORY = 15
 export const MIN_MEMORY = 5
@@ -40,6 +40,13 @@ interface MuseumState {
   timeSpent: number
   /** The "future is saved" screen has been seen */
   celebrated: boolean
+  // --- story ---
+  scene: Scene
+  vaultUnlocked: boolean
+  introSeen: boolean
+  outroSeen: boolean
+  /** Completed mission ids */
+  missions: Record<string, boolean>
 
   setLanguage: (lang: Lang) => void
   setReadableMode: (on: boolean) => void
@@ -57,6 +64,12 @@ interface MuseumState {
   markVisited: (id: string) => void
   addTime: (seconds: number) => void
   setCelebrated: (v: boolean) => void
+  setScene: (scene: Scene) => void
+  unlockVault: () => void
+  setIntroSeen: (v: boolean) => void
+  setOutroSeen: (v: boolean) => void
+  /** Marks a mission as done. Returns true if it was not done before. */
+  completeMission: (id: string) => boolean
   /** Wipes progress (scores, chips, donations, visits) but keeps settings. */
   resetVisit: () => void
 }
@@ -81,6 +94,11 @@ export const useMuseumStore = create<MuseumState>()(
       restoredIds: {},
       timeSpent: 0,
       celebrated: false,
+      scene: 'entrance',
+      vaultUnlocked: false,
+      introSeen: false,
+      outroSeen: false,
+      missions: {},
 
       setLanguage: (language) => set({ language }),
       setReadableMode: (readableMode) => set({ readableMode }),
@@ -122,6 +140,15 @@ export const useMuseumStore = create<MuseumState>()(
       markVisited: (id) => set((s) => (s.visited[id] ? s : { visited: { ...s.visited, [id]: true } })),
       addTime: (seconds) => set((s) => ({ timeSpent: s.timeSpent + seconds })),
       setCelebrated: (celebrated) => set({ celebrated }),
+      setScene: (scene) => set({ scene }),
+      unlockVault: () => set({ vaultUnlocked: true }),
+      setIntroSeen: (introSeen) => set({ introSeen }),
+      setOutroSeen: (outroSeen) => set({ outroSeen }),
+      completeMission: (id) => {
+        if (get().missions[id]) return false
+        set((s) => ({ missions: { ...s.missions, [id]: true } }))
+        return true
+      },
       resetVisit: () =>
         set({
           memory: initialScores(EXHIBITS),
@@ -131,6 +158,11 @@ export const useMuseumStore = create<MuseumState>()(
           restoredIds: {},
           timeSpent: 0,
           celebrated: false,
+          scene: 'entrance',
+          vaultUnlocked: false,
+          introSeen: false,
+          outroSeen: false,
+          missions: {},
           read: {},
           done: {},
         }),

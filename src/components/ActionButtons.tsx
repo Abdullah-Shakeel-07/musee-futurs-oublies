@@ -1,4 +1,7 @@
+import { useExitOpen, useMissions } from '../lib/progress'
+import { leaveMuseum } from '../lib/scenes'
 import { startTour, stopTour } from '../lib/tour'
+import { setAmbient } from '../three/ambient'
 import { useT } from '../i18n'
 import { useUiStore } from '../store/useUiStore'
 
@@ -63,6 +66,68 @@ export function DonateButton() {
   return (
     <button type="button" data-close-on-click className={base} onClick={() => setOpen(true)}>
       🎁 {t.donateOpen}
+    </button>
+  )
+}
+
+/** Opens the museum map (stations + gallery). */
+export function MapButton() {
+  const t = useT()
+  const setPanel = useUiStore((s) => s.setPanel)
+  return (
+    <button type="button" data-close-on-click className={base} onClick={() => setPanel('map')}>
+      🗺️ {t.mapButton}
+    </button>
+  )
+}
+
+/** Opens the mission board, with the count of completed missions. */
+export function MissionsButton() {
+  const t = useT()
+  const { count, total } = useMissions()
+  const setPanel = useUiStore((s) => s.setPanel)
+  return (
+    <button type="button" data-close-on-click className={base} onClick={() => setPanel('board')}>
+      🎯 {t.missionsCount(count, total)}
+    </button>
+  )
+}
+
+/** Shown once the way home is open: the visitor decides when to leave. */
+export function ExitButton({ className = '' }: { className?: string }) {
+  const t = useT()
+  const open = useExitOpen()
+  if (!open) return null
+  return (
+    <button
+      type="button"
+      data-close-on-click
+      onClick={leaveMuseum}
+      className={`rounded-full bg-memory px-5 py-2 text-sm font-semibold text-night shadow-[0_0_24px_rgba(196,181,253,0.6)] hover:bg-white motion-safe:animate-pulse ${className}`}
+    >
+      🌌 {t.exitEnter}
+    </button>
+  )
+}
+
+/** Sound on/off (the ambient soundtrack and the staircase hum). */
+export function SoundButton() {
+  const t = useT()
+  const sound = useUiStore((s) => s.sound)
+  const setSound = useUiStore((s) => s.setSound)
+  return (
+    <button
+      type="button"
+      aria-pressed={sound}
+      aria-label={t.sound}
+      title={sound ? t.soundOn : t.soundOff}
+      onClick={() => {
+        setSound(!sound)
+        setAmbient(!sound)
+      }}
+      className="h-9 w-9 rounded-full border border-white/30 text-base text-white hover:bg-white/15 aria-pressed:border-future aria-pressed:bg-future aria-pressed:text-night"
+    >
+      <span aria-hidden="true">{sound ? '🔊' : '🔇'}</span>
     </button>
   )
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useModal } from '../hooks/useModal'
+import { useActiveScene } from '../hooks/useActiveScene'
 import { useMotionOff } from '../hooks/useMotionOff'
 import { useT } from '../i18n'
 import { initialDeepLink } from '../lib/deeplink'
@@ -12,16 +13,15 @@ const ICONS = ['🕰️', '🧭', '💭']
 /** Opens by itself once (after the intro in 3D), and again from the "?" button. */
 export function Onboarding() {
   const open = useUiStore((s) => s.onboardingOpen)
-  const view = useUiStore((s) => s.view)
-  const introDone = useUiStore((s) => s.introDone)
+  const scene = useActiveScene()
   const onboarded = useMuseumStore((s) => s.onboarded)
 
   useEffect(() => {
     // visitors arriving through a shared exhibit link go straight to it
-    if (!onboarded && !initialDeepLink && !open && (view === '2d' || introDone)) {
+    if (!onboarded && !initialDeepLink && !open && scene === 'hall') {
       useUiStore.getState().setOnboardingOpen(true)
     }
-  }, [onboarded, open, view, introDone])
+  }, [onboarded, open, scene])
 
   return open ? <Slides /> : null
 }

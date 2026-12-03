@@ -55,11 +55,23 @@ planet, digital, humanity).
 - **Exhibit card**: icon, year, room, era, full text, memory bar, "Born from", and for real exhibits "What this made possible" (links to the future exhibits rooted in it). Previous / Next walk through exhibits in year order (the 3D camera follows).
 - **Search** (title, year, text, current language) flies the camera in 3D or scrolls in 2D.
 - **Shareable links**: every exhibit has a URL hash (`#exhibit-<id>`) that opens it directly in either view.
-- **Progress**: "Exhibits visited X / Y"; at 90% memory a "The future is saved!" screen with a summary and a share button (Web Share API, copy-link fallback).
+- **Progress**: "Exhibits visited X / Y", plus a small visit-progress indicator in every scene.
 - **Settings**: language, 2D/3D, readable mode, reduced motion, sound, and "Reset my visit" (with confirmation). On phones the top bar collapses into this menu.
 - **3D atmosphere**: each room has its own colour and a small floating sign with its name.
 
 > Open Graph: `index.html` points to `/og-image.png`. After deployment, make `og:image` (and add `og:url`) absolute, e.g. `https://your-site.example/og-image.png`, so social networks can fetch it.
+
+## Story flow
+
+Entrance → Stairs → Lobby → Hall → Outro, in both the 3D museum (one persistent `<Canvas>`, scenes in `src/three/scenes/`) and the accessible 2D view (same store, same steps). The scene, vault state, missions and `introSeen`/`outroSeen` are persisted; returning visitors get **Continuer** / **Recommencer**.
+
+- **Lobby**: the Curator hologram (scripted dialogue) and the vault (demo unlock button or visitor pass).
+- **Hall**: the gallery plus five stations (Wall of Oblivion, Salon du Hasard, Archive Terminal, Curator, Mission Board), a museum map and Tab navigation.
+- **Missions**: configured in `src/data/missions.ts`; each completion is celebrated and announced (aria-live).
+- **Outro**: the exit portal opens at memory ≥ 90% or ≥ 4 missions; the final screen has a summary, share, revisit and restart.
+
+Hooks for the other challenges are marked `TODO-CHALLENGE`:
+`CuratorPanel.tsx` (Copilote Responsable), `VaultPanel.tsx` (Cyber Escape), `StationPanels.tsx` (Casse-site, CGI All in, curl-moi ça), all in `src/components/scenes/`.
 
 ## Accessibility
 

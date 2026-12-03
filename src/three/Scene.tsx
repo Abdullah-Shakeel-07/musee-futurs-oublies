@@ -1,9 +1,11 @@
 import { useMemo, useRef } from 'react'
 import { Stars } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
 import * as THREE from 'three'
 import { useT } from '../i18n'
+import { goScene } from '../lib/scenes'
+import { getStation, stationView, EXIT_Z } from '../data/stations'
+import { easeInOut } from './cine'
 import { useMuseumStore } from '../store/useMuseumStore'
 import { useUiStore } from '../store/useUiStore'
 import { Corridor } from './Corridor'
@@ -21,12 +23,9 @@ import { clampZ, nav } from './nav'
 import { Bursts, Dust } from './Particles'
 import { Portal } from './Portal'
 
-export const INTRO_SECONDS = 3
-const INTRO_START_Z = 58
 const UP = new THREE.Vector3(0, 1, 0)
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
-/** Camera on a rail: intro fly-through, smooth scrolling, fly-to-frame. */
+/** Camera on a rail: smooth scrolling, fly-to-frame, fly-to-station, exit portal. */
 function CameraRig({ motionOff }: { motionOff: boolean }) {
   const { camera, pointer } = useThree()
   const m = useMemo(() => new THREE.Matrix4(), [])
@@ -40,22 +39,6 @@ function CameraRig({ motionOff }: { motionOff: boolean }) {
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.05)
     const cam = camera as THREE.PerspectiveCamera
-
-    if (!nav.introDone) {
-      nav.introT = Math.min(1, nav.introT + dt / INTRO_SECONDS)
-      const e = easeInOut(nav.introT)
-      cam.position.set(0, 1.6, THREE.MathUtils.lerp(INTRO_START_Z, nav.z, e))
-      cam.lookAt(0, 1.6, cam.position.z - 20)
-      cam.fov = 60 + 38 * Math.sin(Math.PI * e) // warp effect while crossing the portal
-      cam.updateProjectionMatrix()
-      if (nav.introT >= 1) {
-        nav.introDone = true
-        cam.fov = 60
-        cam.updateProjectionMatrix()
-        useUiStore.setState({ introDone: true })
-      }
-      return
-    }
 
     if (!nav.focusId) {
       const k = (nav.keys.fwd ? 1 : 0) - (nav.keys.back ? 1 : 0)
@@ -71,7 +54,25 @@ function CameraRig({ motionOff }: { motionOff: boolean }) {
     nav.z += (nav.targetZ - nav.z) * k
 
     const focus = nav.focusId ? nav.placed.get(nav.focusId) : undefined
-    if (focus) {
+    const station = nav.stationId ? getStation(nav.stationId) : undefined
+    let kk = k
+    if (nav.exiting) {
+      // through the exit portal
+      nav.exitT += dt
+      wantPos.set(0, 2.4, EXIT_Z + 1.5)
+      target.set(0, 2.6, EXIT_Z - 10)
+      kk = motionOff ? 1 : 1 - Math.exp(-dt * 2.4)
+      cam.fov = 60 + 45 * easeInOut(Math.min(1, nav.exitT / 1.8))
+      cam.updateProjectionMatrix()
+      if (nav.exitT > 2.1) {
+        nav.exiting = false
+        goScene('outro', 'light')
+      }
+    } else if (station) {
+      const v = stationView(station)
+      wantPos.set(...v.cam)
+      target.set(...v.look)
+    } else if (focus) {
       wantPos.set(focus.x * 0.08, 1.65, focus.z + 0.6)
       target.set(focus.x, 2.0, focus.z)
       if (useUiStore.getState().openId) {
@@ -86,11 +87,11 @@ function CameraRig({ motionOff }: { motionOff: boolean }) {
       const sway = motionOff ? 0 : 1
       target.set(pointer.x * 1.6 * sway, 1.55 + pointer.y * 0.5 * sway, nav.z - 8)
     }
-    camera.position.lerp(wantPos, k)
+    camera.position.lerp(wantPos, kk)
     nav.settled = camera.position.distanceTo(wantPos) < 0.15 && Math.abs(nav.targetZ - nav.z) < 0.2
     m.lookAt(camera.position, target, UP)
     q.setFromRotationMatrix(m)
-    camera.quaternion.slerp(q, k)
+    camera.quaternion.slerp(q, kk)
 
     const year = THREE.MathUtils.clamp(
       Math.round(zToYear(focus ? focus.z : nav.z)),
@@ -144,7 +145,6 @@ function Atmosphere() {
 
 export function Scene({ placed, motionOff }: { placed: Placed[]; motionOff: boolean }) {
   const t = useT()
-  const readable = useMuseumStore((s) => s.readableMode)
   const nowZ = yearToZ(NOW_YEAR)
 
   return (
@@ -153,16 +153,6 @@ export function Scene({ placed, motionOff }: { placed: Placed[]; motionOff: bool
       <Stars radius={220} depth={60} count={2500} factor={5} saturation={0} fade speed={motionOff ? 0 : 0.6} />
       <Corridor />
 
-      {/* time portal you travel through at the very start */}
-      <Portal
-        entrance
-        position={[0, 3.1, 11]}
-        radius={3.1}
-        colorA="#7dd3fc"
-        colorB="#c4b5fd"
-        alpha={0.5}
-        motionOff={motionOff}
-      />
       {/* 2026: "You are here" */}
       <Portal
         position={[0, 3.1, nowZ]}
@@ -184,15 +174,6 @@ export function Scene({ placed, motionOff }: { placed: Placed[]; motionOff: bool
       <Bursts motionOff={motionOff} />
       <CameraRig motionOff={motionOff} />
 
-      <EffectComposer multisampling={0}>
-        <Bloom
-          mipmapBlur
-          intensity={readable ? 0.35 : 0.95}
-          luminanceThreshold={0.75}
-          luminanceSmoothing={0.2}
-        />
-        <Vignette eskil={false} offset={0.25} darkness={0.75} />
-      </EffectComposer>
     </>
   )
 }

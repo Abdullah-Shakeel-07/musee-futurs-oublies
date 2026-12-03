@@ -17,7 +17,7 @@ export const zToYear = (z: number) => START_YEAR - z / METERS_PER_YEAR
 
 export const CORRIDOR_START = 8
 export const CORRIDOR_END = yearToZ(END_YEAR) - 12
-export const RAIL_MIN_Z = 2
+export const RAIL_MIN_Z = 30 // the hall plaza (stations) lies in front of the gallery
 export const RAIL_MAX_Z = yearToZ(END_YEAR) - 3
 
 export const ROOM_COLORS: Record<Room, string> = {

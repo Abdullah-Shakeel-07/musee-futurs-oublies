@@ -1,7 +1,16 @@
 import { useEffect, useState } from 'react'
 import { MemoryMeter } from '../components/MemoryMeter'
 import { RoomFilters } from '../components/RoomFilters'
-import { DonateButton, HelpButton, SettingsButton, TourButton } from '../components/ActionButtons'
+import {
+  DonateButton,
+  ExitButton,
+  HelpButton,
+  MapButton,
+  MissionsButton,
+  SettingsButton,
+  SoundButton,
+  TourButton,
+} from '../components/ActionButtons'
 import { Toggle } from '../components/Header'
 import { SearchBox } from '../components/SearchBox'
 import { useT } from '../i18n'
@@ -10,7 +19,6 @@ import { useUiStore } from '../store/useUiStore'
 import type { Lang } from '../types'
 import type { Placed } from './layout'
 import { Minimap } from './Minimap'
-import { skipIntro } from './nav'
 
 /** Minimal HTML interface layered over the canvas. On phones it collapses into ⚙ (settings = menu). */
 export function Hud({ placed }: { placed: Placed[] }) {
@@ -55,6 +63,7 @@ export function Hud({ placed }: { placed: Placed[] }) {
               <span className="md:hidden" aria-hidden="true">2D</span>
               <span className="hidden md:inline">{t.view2d}</span>
             </button>
+            <SoundButton />
             <HelpButton />
             <SettingsButton />
           </div>
@@ -72,30 +81,19 @@ export function Hud({ placed }: { placed: Placed[] }) {
           <div className="hidden gap-2 pb-1 md:flex">
             <TourButton />
             <DonateButton />
+            <MapButton />
+            <MissionsButton />
           </div>
         )}
       </div>
 
       <div className="flex-1" />
+      <div className="pointer-events-auto flex justify-center pb-2">
+        <ExitButton />
+      </div>
 
-      {!introDone ? (
-        <div className="pointer-events-auto flex justify-center pb-8">
-          <button
-            type="button"
-            onClick={skipIntro}
-            className="rounded-full border border-white/50 bg-night/70 px-6 py-2 font-semibold text-white backdrop-blur hover:bg-white/15"
-          >
-            {t.skipIntro} ⏭
-          </button>
-        </div>
-      ) : (
-        hint &&
-        !openId &&
-        !touring && (
-          <p className="px-6 pb-1 text-center text-sm text-slate-200 [text-shadow:0_1px_6px_#000]">
-            {t.hint3d}
-          </p>
-        )
+      {introDone && hint && !openId && !touring && (
+        <p className="px-6 pb-1 text-center text-sm text-slate-200 [text-shadow:0_1px_6px_#000]">{t.hint3d}</p>
       )}
 
       {introDone && !openId && !touring && <Minimap placed={placed} />}

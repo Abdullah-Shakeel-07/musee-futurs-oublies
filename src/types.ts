@@ -24,3 +24,10 @@ export interface Exhibit {
   donated?: boolean
   author?: string
 }
+
+/** The story: entrance → stairs → lobby → hall → outro */
+export type Scene = 'entrance' | 'stairs' | 'lobby' | 'hall' | 'outro'
+export const SCENES: Scene[] = ['entrance', 'stairs', 'lobby', 'hall', 'outro']
+
+/** Dialogs opened from the 3D objects / 2D buttons (one at a time) */
+export type PanelId = 'curator' | 'vault' | 'wall' | 'salon' | 'terminal' | 'board' | 'map'

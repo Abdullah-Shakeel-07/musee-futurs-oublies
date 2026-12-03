@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { systemPrefersReducedMotion, webglAvailable } from '../lib/webgl'
-import type { Room } from './../types'
+import type { PanelId, Room } from './../types'
 import { useMuseumStore } from './useMuseumStore'
 
 export type RoomFilter = Room | 'all'
@@ -35,12 +35,20 @@ interface UiState {
   donateOpen: boolean
   onboardingOpen: boolean
   settingsOpen: boolean
-  finalOpen: boolean
+  /** Open dialog from a 3D object / 2D button (curator, vault, stations, map…) */
+  panel: PanelId | null
+  /** The visitor has pressed Enter / Continue on the landing scene this session */
+  landed: boolean
+  /** Scene-change fade: null = clear, otherwise the colour of the veil */
+  veil: 'dark' | 'light' | null
+  /** Mission just completed (drives the little celebration) */
+  celebration: { id: string; n: number } | null
   /** Exhibit that was just donated (drives the appear effect) */
   freshId: string | null
   setDonateOpen: (open: boolean) => void
   setOnboardingOpen: (open: boolean) => void
   setSettingsOpen: (open: boolean) => void
+  setPanel: (p: PanelId | null) => void
   setView: (v: View) => void
   setFilter: (f: RoomFilter) => void
   setHighlight: (id: string | null) => void
@@ -56,8 +64,8 @@ export const isModalOpen = (s: {
   donateOpen: boolean
   onboardingOpen: boolean
   settingsOpen: boolean
-  finalOpen: boolean
-}) => s.donateOpen || s.onboardingOpen || s.settingsOpen || s.finalOpen
+  panel: PanelId | null
+}) => s.donateOpen || s.onboardingOpen || s.settingsOpen || s.panel !== null
 
 /** 3D by default — unless WebGL is missing or the visitor prefers reduced motion. */
 const initialView = (): View =>
@@ -86,11 +94,15 @@ export const useUiStore = create<UiState>()((set) => ({
   donateOpen: false,
   onboardingOpen: false,
   settingsOpen: false,
-  finalOpen: false,
+  panel: null,
+  landed: false,
+  veil: null,
+  celebration: null,
   freshId: null,
   setDonateOpen: (donateOpen) => set({ donateOpen }),
   setOnboardingOpen: (onboardingOpen) => set({ onboardingOpen }),
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+  setPanel: (panel) => set({ panel }),
   setView: (view) => set({ view, openId: null, focusedId: null }),
   setFilter: (filter) => set({ filter }),
   setHighlight: (highlightId) => set({ highlightId }),

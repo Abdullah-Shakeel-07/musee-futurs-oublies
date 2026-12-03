@@ -156,8 +156,8 @@ export function Corridor() {
       {/* the final line, glowing on the far wall */}
       <Text
         font={FONT_URL}
-        position={[0, 3.2, CORRIDOR_END + 0.05]}
-        fontSize={0.8}
+        position={[0, 5.3, CORRIDOR_END + 0.05]}
+        fontSize={0.6}
         maxWidth={8}
         textAlign="center"
         color={GLOW_TEXT}

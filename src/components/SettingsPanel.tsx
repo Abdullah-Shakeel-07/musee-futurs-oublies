@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react'
 import { useModal } from '../hooks/useModal'
 import { useT } from '../i18n'
-import { stopTour } from '../lib/tour'
+import { resetAll } from '../lib/scenes'
 import { webglAvailable } from '../lib/webgl'
 import { setAmbient } from '../three/ambient'
 import { useMuseumStore } from '../store/useMuseumStore'
 import { useUiStore } from '../store/useUiStore'
 import type { Lang } from '../types'
-import { DonateButton, TourButton } from './ActionButtons'
+import { useActiveScene } from '../hooks/useActiveScene'
+import { DonateButton, ExitButton, MapButton, MissionsButton, TourButton } from './ActionButtons'
 import { SearchBox } from './SearchBox'
 
 const seg =
@@ -45,22 +46,20 @@ export function SettingsPanel() {
 
 function Panel() {
   const t = useT()
-  const { language, setLanguage, readableMode, setReadableMode, reducedMotion, setReducedMotion, resetVisit } =
+  const { language, setLanguage, readableMode, setReadableMode, reducedMotion, setReducedMotion } =
     useMuseumStore()
-  const { view, setView, sound, setSound, setSettingsOpen, announce } = useUiStore()
+  const { view, setView, sound, setSound, setSettingsOpen } = useUiStore()
   const [confirming, setConfirming] = useState(false)
   const dialog = useRef<HTMLDivElement>(null)
   const close = () => setSettingsOpen(false)
   useModal(dialog, close)
 
+  const scene = useActiveScene()
   const canGl = webglAvailable()
   const doReset = () => {
-    stopTour()
-    resetVisit()
-    useUiStore.setState({ openId: null, focusedId: null, finalOpen: false })
+    resetAll() // back to the landing scene
     setConfirming(false)
     close()
-    announce(t.resetDone)
   }
 
   return (
@@ -97,8 +96,11 @@ function Panel() {
           <h3 className={h}>{t.searchLabel}</h3>
           <SearchBox onPick={close} />
           <div className="mt-3 flex flex-wrap gap-2" data-close-on-click>
-            <TourButton />
-            <DonateButton />
+            {scene === 'hall' && <TourButton />}
+            {scene === 'hall' && <DonateButton />}
+            {scene === 'hall' && <MapButton />}
+            <MissionsButton />
+            {scene === 'hall' && <ExitButton />}
           </div>
         </div>
 

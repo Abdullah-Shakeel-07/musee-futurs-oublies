@@ -2,8 +2,9 @@
 import { EXHIBITS } from '../data/exhibits'
 import { useMuseumStore } from '../store/useMuseumStore'
 import { useUiStore } from '../store/useUiStore'
-import { flyToExhibit, nav, skipIntro } from '../three/nav'
+import { flyToExhibit } from '../three/nav'
 import { scrollToElement } from './navigate'
+import { ensureHall } from './scenes'
 
 export const HASH_PREFIX = '#exhibit-'
 
@@ -33,21 +34,30 @@ export function setHash(id: string | null) {
 /** The link the visitor arrived with (read once, before anything rewrites the hash). */
 export const initialDeepLink: string | null = typeof window === 'undefined' ? null : idFromHash()
 
+// Arriving by a shared link goes straight to the main hall (the vault counts as opened).
+if (initialDeepLink) {
+  useMuseumStore.setState((m) => ({
+    scene: 'hall',
+    vaultUnlocked: true,
+    introSeen: true,
+    missions: { ...m.missions, vault: true },
+  }))
+  useUiStore.setState({ landed: true })
+}
+
 /** Takes the visitor to an exhibit from a link, in whichever view is active. */
 export function openFromLink(id: string) {
   const ui = useUiStore.getState()
   ui.setFilter('all')
-  if (ui.view === '3d') {
-    if (!nav.introDone) skipIntro()
-    window.setTimeout(() => {
+  const delay = ensureHall() // from the lobby etc. the link first leads into the hall
+  window.setTimeout(() => {
+    if (useUiStore.getState().view === '3d') {
       flyToExhibit(id)
       useUiStore.getState().setOpenId(id)
-    }, nav.introDone ? 0 : 400)
-  } else {
-    window.setTimeout(() => {
+    } else {
       if (!scrollToElement(`exhibit-${id}`)) return
-      ui.setHighlight(id)
+      useUiStore.getState().setHighlight(id)
       window.setTimeout(() => useUiStore.getState().setHighlight(null), 2500)
-    }, 150)
-  }
+    }
+  }, delay + 150)
 }

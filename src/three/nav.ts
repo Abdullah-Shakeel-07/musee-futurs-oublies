@@ -15,6 +15,11 @@ export const nav = {
   /** true once the camera has finished flying to its target (written by the scene) */
   settled: false,
   focusId: null as string | null,
+  /** hall station the camera is looking at (instead of an exhibit frame) */
+  stationId: null as string | null,
+  /** leaving through the exit portal */
+  exiting: false,
+  exitT: 0,
   placed: new Map<string, Placed>(),
   /** true while a pointer drag is in progress (so it is not taken for a click) */
   dragged: false,
@@ -31,11 +36,15 @@ export function resetNav(skipIntro: boolean) {
   nav.introDone = skipIntro
   nav.settled = false
   nav.focusId = null
+  nav.stationId = null
+  nav.exiting = false
+  nav.exitT = 0
   nav.keys.fwd = nav.keys.back = false
   nav.velocity = 0
 }
 
 export function clearFocus() {
+  nav.stationId = null
   if (nav.focusId === null) return
   nav.focusId = null
   useUiStore.setState({ focusedId: null })
@@ -56,9 +65,17 @@ export function railTo(z: number) {
 export function flyToExhibit(id: string) {
   const p = nav.placed.get(id)
   if (!p) return
+  nav.stationId = null
   nav.focusId = id
   nav.targetZ = clampZ(p.z)
   useUiStore.setState({ focusedId: id })
+}
+
+/** Fly the camera to a hall station. */
+export function flyToStation(id: string) {
+  nav.focusId = null
+  nav.stationId = id
+  useUiStore.setState({ focusedId: null })
 }
 
 export function skipIntro() {

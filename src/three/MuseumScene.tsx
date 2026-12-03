@@ -1,9 +1,14 @@
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Canvas } from '@react-three/fiber'
+import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
 import { LoadingScreen } from '../components/LoadingScreen'
 import { EXHIBITS } from '../data/exhibits'
 import { useMotionOff } from '../hooks/useMotionOff'
-import { initialDeepLink } from '../lib/deeplink'
+import { useActiveScene } from '../hooks/useActiveScene'
+import { EntranceUI } from '../components/scenes/EntranceUI'
+import { LobbyUI } from '../components/scenes/LobbyUI'
+import { OutroUI } from '../components/scenes/OutroUI'
+import { StairsUI } from '../components/scenes/StairsUI'
 import { useT } from '../i18n'
 import { useMuseumStore } from '../store/useMuseumStore'
 import { isModalOpen, useUiStore } from '../store/useUiStore'
@@ -11,8 +16,13 @@ import { AccessibleList } from './AccessibleList'
 import { ExhibitOverlay } from './ExhibitOverlay'
 import { Hud } from './Hud'
 import { layoutExhibits, type Placed } from './layout'
-import { clearFocus, flyToExhibit, nav, railBy, resetNav, skipIntro } from './nav'
-import { Scene } from './Scene'
+import { HallAccess } from './HallAccess'
+import { clearFocus, nav, railBy } from './nav'
+import { EntranceScene } from './scenes/EntranceScene'
+import { HallScene } from './scenes/HallScene'
+import { LobbyScene } from './scenes/LobbyScene'
+import { OutroScene } from './scenes/OutroScene'
+import { StairsScene } from './scenes/StairsScene'
 
 /** If anything in the 3D scene crashes, fall back to the 2D view instead of a blank page. */
 class SceneBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
@@ -34,9 +44,6 @@ function Ready({ onReady }: { onReady: () => void }) {
   return null
 }
 
-// a shared link is used once: later visits to the 3D view start at the entrance as usual
-let deepLinkPending = initialDeepLink
-
 const inField = (e: KeyboardEvent) =>
   e.target instanceof HTMLElement &&
   (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))
@@ -49,6 +56,8 @@ export default function MuseumScene() {
   const setView = useUiStore((s) => s.setView)
   const announce = useUiStore((s) => s.announce)
   const introDone = useUiStore((s) => s.introDone)
+  const scene = useActiveScene()
+  const readable = useMuseumStore((s) => s.readableMode)
   const currentYear = useUiStore((s) => s.currentYear)
   const focusedId = useUiStore((s) => s.focusedId)
 
@@ -57,32 +66,11 @@ export default function MuseumScene() {
   const [visible, setVisible] = useState(() => !document.hidden)
   const wrap = useRef<HTMLDivElement>(null)
 
-  // Camera starts at the entrance (no intro with reduced motion)
   useLayoutEffect(() => {
-    const skip = motionOff || deepLinkPending !== null
-    resetNav(skip)
-    useUiStore.setState({ introDone: skip, openId: null, focusedId: null, currentYear: 2006 })
     return () => {
       document.body.style.cursor = ''
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  useLayoutEffect(() => {
-    nav.placed = new Map(placed.map((p) => [p.exhibit.id, p]))
-    // opening a shared link: start right in front of that exhibit
-    const target = deepLinkPending ? nav.placed.get(deepLinkPending) : undefined
-    if (target) nav.z = nav.targetZ = target.z
-  }, [placed])
-
-  // ... then present it once the scene is ready
-  useEffect(() => {
-    if (!ready || !deepLinkPending) return
-    const id = deepLinkPending
-    deepLinkPending = null
-    useUiStore.getState().setFilter('all')
-    flyToExhibit(id)
-    useUiStore.getState().setOpenId(id)
-  }, [ready])
 
   // Pause rendering while the tab is hidden
   useEffect(() => {
@@ -97,7 +85,7 @@ export default function MuseumScene() {
     if (!el) return
     const locked = () => {
       const u = useUiStore.getState()
-      return !nav.introDone || u.openId !== null || u.tourActive || isModalOpen(u)
+      return scene !== 'hall' || !nav.introDone || u.openId !== null || u.tourActive || isModalOpen(u)
     }
 
     const onWheel = (e: WheelEvent) => {
@@ -145,7 +133,6 @@ export default function MuseumScene() {
 
     const setKey = (down: boolean) => (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || inField(e)) return
-      if (down && e.key === 'Escape' && !nav.introDone) skipIntro()
       if (locked()) return
       const k = e.key.toLowerCase()
       if (k === 'arrowup' || k === 'w') nav.keys.fwd = down
@@ -170,17 +157,17 @@ export default function MuseumScene() {
       window.removeEventListener('keyup', ku)
       window.removeEventListener('blur', reset)
     }
-  }, [])
+  }, [scene])
 
   // Welcome message once the visitor is inside
   useEffect(() => {
-    if (ready && introDone) announce(t.welcome3d, true)
+    if (ready && introDone && scene === 'hall') announce(t.welcome3d, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, introDone])
 
   // Announce the year and the exhibit in front of the camera once movement settles
   useEffect(() => {
-    if (!ready || !introDone || focusedId) return // a focused button already speaks for itself
+    if (!ready || !introDone || scene !== 'hall' || focusedId) return // a focused button already speaks for itself
     const id = window.setTimeout(() => {
       const near = placed.find((p) => Math.abs(p.z - nav.z) < 2.6)
       announce(
@@ -200,23 +187,46 @@ export default function MuseumScene() {
             frameloop={visible ? 'always' : 'never'}
             dpr={[1, 1.5]}
             gl={{ antialias: false, powerPreference: 'high-performance' }}
-            camera={{ position: [0, 1.6, 58], fov: 60, near: 0.1, far: 500 }}
+            camera={{ position: [0, 2.5, 17], fov: 56, near: 0.1, far: 500 }}
             onCreated={({ gl }) =>
               gl.domElement.addEventListener('webglcontextlost', () => setView('2d'))
             }
           >
             {/* Waits for the font and builds the whole scene before showing it */}
             <SuspenseInCanvas>
-              <Scene placed={placed} motionOff={motionOff} />
+              {scene === 'entrance' && <EntranceScene motionOff={motionOff} />}
+              {scene === 'stairs' && <StairsScene motionOff={motionOff} />}
+              {scene === 'lobby' && <LobbyScene motionOff={motionOff} />}
+              {scene === 'hall' && <HallScene placed={placed} motionOff={motionOff} />}
+              {scene === 'outro' && <OutroScene motionOff={motionOff} />}
               <Ready onReady={() => setReady(true)} />
+              {/* One bloom setup for the whole story */}
+              <EffectComposer multisampling={0}>
+                <Bloom
+                  mipmapBlur
+                  intensity={readable ? 0.35 : 0.95}
+                  luminanceThreshold={0.75}
+                  luminanceSmoothing={0.2}
+                />
+                <Vignette eskil={false} offset={0.25} darkness={0.75} />
+              </EffectComposer>
             </SuspenseInCanvas>
           </Canvas>
         </SceneBoundary>
       </div>
 
-      <Hud placed={placed} />
-      <AccessibleList placed={placed} />
-      <ExhibitOverlay />
+      {scene === 'entrance' && <EntranceUI />}
+      {scene === 'stairs' && <StairsUI />}
+      {scene === 'lobby' && <LobbyUI />}
+      {scene === 'outro' && <OutroUI />}
+      {scene === 'hall' && (
+        <>
+          <Hud placed={placed} />
+          <HallAccess />
+          <AccessibleList placed={placed} />
+          <ExhibitOverlay />
+        </>
+      )}
       {!ready && <LoadingScreen />}
     </div>
   )

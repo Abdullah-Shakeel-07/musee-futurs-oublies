@@ -1,68 +1,126 @@
-import { lazy, Suspense, useEffect, useState } from "react";
-import { AnimatePresence, MotionConfig, motion } from "framer-motion";
-import { DonateButton, TourButton } from "./components/ActionButtons";
-import { DonateModal } from "./components/DonateModal";
-import { FinalScreen } from "./components/FinalScreen";
-import { Onboarding } from "./components/Onboarding";
-import { SearchBox } from "./components/SearchBox";
-import { SettingsPanel } from "./components/SettingsPanel";
-import { Footer } from "./components/Footer";
-import { Header } from "./components/Header";
-import { LiveRegion } from "./components/LiveRegion";
-import { LoadingScreen } from "./components/LoadingScreen";
-import { MemoryMeter } from "./components/MemoryMeter";
-import { NotFound } from "./components/NotFound";
-import { PortalFlash } from "./components/PortalFlash";
-import { RoomFilters } from "./components/RoomFilters";
-import { Timeline } from "./components/Timeline";
-import { TourBar } from "./components/TourBar";
-import { useDeepLink } from "./hooks/useDeepLink";
-import { useMotionOff } from "./hooks/useMotionOff";
-import { useTimeSpent } from "./hooks/useTimeSpent";
-import { useT } from "./i18n";
-import { useMuseumStore } from "./store/useMuseumStore";
-import { useUiStore } from "./store/useUiStore";
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
+import { DonateButton, ExitButton, MapButton, MissionsButton, TourButton } from './components/ActionButtons'
+import { DonateModal } from './components/DonateModal'
+import { Footer } from './components/Footer'
+import { Header } from './components/Header'
+import { LiveRegion } from './components/LiveRegion'
+import { LoadingScreen } from './components/LoadingScreen'
+import { MemoryMeter } from './components/MemoryMeter'
+import { NotFound } from './components/NotFound'
+import { Onboarding } from './components/Onboarding'
+import { PortalFlash } from './components/PortalFlash'
+import { RoomFilters } from './components/RoomFilters'
+import { SearchBox } from './components/SearchBox'
+import { SettingsPanel } from './components/SettingsPanel'
+import { Timeline } from './components/Timeline'
+import { TourBar } from './components/TourBar'
+import { EntranceUI } from './components/scenes/EntranceUI'
+import { LobbyUI } from './components/scenes/LobbyUI'
+import { MissionCelebration } from './components/scenes/MissionCelebration'
+import { OutroUI } from './components/scenes/OutroUI'
+import { PanelHost } from './components/scenes/PanelHost'
+import { SceneFade } from './components/scenes/SceneFade'
+import { StairsUI } from './components/scenes/StairsUI'
+import { StationList } from './components/scenes/StationList'
+import { useActiveScene } from './hooks/useActiveScene'
+import { useDeepLink } from './hooks/useDeepLink'
+import { useMotionOff } from './hooks/useMotionOff'
+import { useTimeSpent } from './hooks/useTimeSpent'
+import { useT } from './i18n'
+import { useMissionWatcher } from './lib/missions'
+import { useMuseumStore } from './store/useMuseumStore'
+import { useUiStore } from './store/useUiStore'
 
 // three.js is only downloaded when the 3D museum is shown
-const MuseumScene = lazy(() => import("./three/MuseumScene"));
+const MuseumScene = lazy(() => import('./three/MuseumScene'))
 
-const DECAY_INTERVAL_MS = 30_000;
+const DECAY_INTERVAL_MS = 30_000
+
+/** The main hall in the accessible view: same exhibits, stations and missions as the 3D hall. */
+function HallPage2D() {
+  const t = useT()
+  return (
+    <>
+      <a
+        href="#main"
+        className="sr-only z-50 rounded bg-white px-4 py-2 font-semibold text-night focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+      >
+        {t.skip}
+      </a>
+      <Header />
+      <MemoryMeter />
+      <main id="main" tabIndex={-1} className="outline-none">
+        <RoomFilters />
+        <div className="mx-auto -mt-2 mb-6 flex max-w-3xl flex-wrap items-center justify-center gap-2 px-5">
+          <SearchBox className="w-full max-w-xs" />
+          <TourButton />
+          <DonateButton />
+          <MapButton />
+          <MissionsButton />
+          <ExitButton />
+        </div>
+        <StationList />
+        <Timeline />
+      </main>
+      <Footer />
+    </>
+  )
+}
+
+/** The accessible view follows the same story, scene by scene (same store, same progress). */
+function Page2D() {
+  const scene = useActiveScene()
+  switch (scene) {
+    case 'entrance':
+      return <EntranceUI />
+    case 'stairs':
+      return <StairsUI />
+    case 'lobby':
+      return <LobbyUI />
+    case 'outro':
+      return <OutroUI />
+    default:
+      return <HallPage2D />
+  }
+}
 
 function Museum() {
-  const t = useT();
-  const off = useMotionOff();
-  const view = useUiStore((s) => s.view);
-  const language = useMuseumStore((s) => s.language);
-  const readableMode = useMuseumStore((s) => s.readableMode);
-  const decay = useMuseumStore((s) => s.decay);
+  const t = useT()
+  const off = useMotionOff()
+  const view = useUiStore((s) => s.view)
+  const language = useMuseumStore((s) => s.language)
+  const readableMode = useMuseumStore((s) => s.readableMode)
+  const decay = useMuseumStore((s) => s.decay)
 
   useEffect(() => {
-    const root = document.documentElement;
-    root.lang = language;
-    root.dataset.readable = String(readableMode);
-    root.dataset.reducedMotion = String(off);
-    document.title = t.title;
-  }, [language, readableMode, off, t.title]);
+    const root = document.documentElement
+    root.lang = language
+    root.dataset.readable = String(readableMode)
+    root.dataset.reducedMotion = String(off)
+    document.title = t.title
+  }, [language, readableMode, off, t.title])
 
   // The 3D museum fills the screen: no page scrolling behind it
   useEffect(() => {
-    document.body.style.overflow = view === "3d" ? "hidden" : "";
+    document.body.style.overflow = view === '3d' ? 'hidden' : ''
     return () => {
-      document.body.style.overflow = "";
-    };
-  }, [view]);
+      document.body.style.overflow = ''
+    }
+  }, [view])
 
-  useDeepLink();
-  useTimeSpent();
+  useDeepLink()
+  useMissionWatcher()
+  useTimeSpent()
 
   // Time is running out: memories fade every 30 seconds
   useEffect(() => {
-    const id = window.setInterval(decay, DECAY_INTERVAL_MS);
-    return () => window.clearInterval(id);
-  }, [decay]);
+    const id = window.setInterval(decay, DECAY_INTERVAL_MS)
+    return () => window.clearInterval(id)
+  }, [decay])
 
   return (
-    <MotionConfig reducedMotion={off ? "always" : "user"}>
+    <MotionConfig reducedMotion={off ? 'always' : 'user'}>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={view}
@@ -71,31 +129,12 @@ function Museum() {
           exit={{ opacity: 0 }}
           transition={{ duration: off ? 0 : 0.35 }}
         >
-          {view === "3d" ? (
+          {view === '3d' ? (
             <Suspense fallback={<LoadingScreen />}>
               <MuseumScene />
             </Suspense>
           ) : (
-            <>
-              <a
-                href="#main"
-                className="sr-only z-50 rounded bg-white px-4 py-2 font-semibold text-night focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
-              >
-                {t.skip}
-              </a>
-              <Header />
-              <MemoryMeter />
-              <main id="main" tabIndex={-1} className="outline-none">
-                <RoomFilters />
-                <div className="mx-auto -mt-2 mb-6 flex max-w-3xl flex-wrap items-center justify-center gap-2 px-5">
-                  <SearchBox className="w-full max-w-xs" />
-                  <TourButton />
-                  <DonateButton />
-                </div>
-                <Timeline />
-              </main>
-              <Footer />
-            </>
+            <Page2D />
           )}
         </motion.div>
       </AnimatePresence>
@@ -103,22 +142,24 @@ function Museum() {
       <DonateModal />
       <Onboarding />
       <SettingsPanel />
-      <FinalScreen />
+      <PanelHost />
       <PortalFlash />
+      <MissionCelebration />
+      <SceneFade />
       <LiveRegion />
     </MotionConfig>
-  );
+  )
 }
 
 /** Tiny router: the museum lives at "/", every other path is a lost year. */
 function App() {
-  const [path, setPath] = useState(() => window.location.pathname);
+  const [path, setPath] = useState(() => window.location.pathname)
   useEffect(() => {
-    const onPop = () => setPath(window.location.pathname);
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
-  return path === "/" || path === "/index.html" ? <Museum /> : <NotFound />;
+    const onPop = () => setPath(window.location.pathname)
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+  return path === '/' || path === '/index.html' ? <Museum /> : <NotFound />
 }
 
-export default App;
+export default App
