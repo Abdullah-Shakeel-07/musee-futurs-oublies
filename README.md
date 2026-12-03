@@ -112,3 +112,12 @@ Facts come from Wikipedia (linked on each real exhibit).
 
 - **Code:** MIT — see [LICENSE](LICENSE).
 - **Texts and content:** CC BY-SA 4.0 — see [LICENSE-CONTENT.md](LICENSE-CONTENT.md).
+
+## Terminal version (curl-moi ça)
+
+`curl -sL --max-time 10 https://musee-futurs-oublies.vercel.app` returns the museum as 80-column text
+(browsers still get the website). On Windows, use `curl.exe`. Screens: `/`, `/timeline`, `/exhibit/<id>`,
+`/rooms/<room>`, `/memory`, `/help`, `/journal` (secret). `?lang=en`, `?color=0`.
+Interaction: `curl -sL -X POST -d action=listen https://…/exhibit/f2046-moon/restore` raises that memory;
+the website reads the same values from `/api/state`. State lives in Firestore
+(`FIREBASE_SERVICE_ACCOUNT` env var; falls back to in-memory without it). Code: `api/curl.ts`, `api/_lib/text/`.
