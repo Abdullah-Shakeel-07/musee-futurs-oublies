@@ -161,8 +161,11 @@ function fade(text: string, memory: number, seed: string): string {
       continue
     }
     wordLen = pos++
-    h = (h * 1664525 + 1013904223 + wordLen) >>> 0
-    out.push(wordLen > 0 && h / 4294967296 < lost ? '·' : ch)
+    h = (h + 0x6d2b79f5) >>> 0
+    let r = Math.imul(h ^ (h >>> 15), 1 | h)
+    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r)
+    const rnd = ((r ^ (r >>> 14)) >>> 0) / 4294967296
+    out.push(wordLen > 0 && rnd < lost ? '·' : ch)
   }
   return out.join('')
 }
