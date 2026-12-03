@@ -5,9 +5,10 @@ import { useUiStore } from '../store/useUiStore'
 /** Screen-reader announcements, plus a short visible toast for sighted users. */
 export function LiveRegion() {
   const message = useUiStore((s) => s.announcement)
+  const quiet = useUiStore((s) => s.quiet)
   // Toast is hidden once the timer for *this* message has elapsed
   const [hiddenMessage, setHiddenMessage] = useState('')
-  const visible = message !== '' && message !== hiddenMessage
+  const visible = message !== '' && !quiet && message !== hiddenMessage
 
   useEffect(() => {
     if (!message) return

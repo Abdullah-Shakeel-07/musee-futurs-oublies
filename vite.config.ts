@@ -9,4 +9,8 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [react(), tailwindcss()],
+  build: {
+    // the lazy-loaded 3D chunk (three.js) is large by nature
+    chunkSizeWarningLimit: 1300,
+  },
 })

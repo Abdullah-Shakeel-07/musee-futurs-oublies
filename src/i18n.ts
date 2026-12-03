@@ -45,6 +45,22 @@ const fr = {
   gained: (n: number) => `+${n} de mémoire`,
   close: 'Fermer',
   finalLine: 'Faites-nous rêver !',
+  view2d: 'Vue 2D accessible',
+  view3d: 'Visite 3D immersive',
+  skipIntro: 'Passer',
+  loading: 'Retour vers 2046…',
+  sound: 'Ambiance sonore',
+  hint3d:
+    'Faites défiler ou ↑ ↓ pour avancer · ← → pour changer d’œuvre · Entrée pour ouvrir',
+  timelineNav: 'Naviguer dans le temps',
+  exhibitList: 'Œuvres du musée, dans l’ordre chronologique',
+  yearIs: (y: number) => `Année ${y}`,
+  welcome3d:
+    'Bienvenue dans le musée en 3D. Faites défiler ou utilisez les flèches pour avancer dans le temps.',
+  closeCard: 'Fermer la fiche',
+  exhibitAria: (year: number, title: string, room: string, kind: string, mem: string) =>
+    `${year}, ${title}, salle ${room}, ${kind}${mem}`,
+  memoryAria: (n: number) => `, mémoire ${n} %`,
   footer: 'Code sous licence MIT · Contenus sous CC BY-SA 4.0 · Nuit de l’Info 2026',
 }
 
@@ -92,6 +108,21 @@ const en: typeof fr = {
   gained: (n: number) => `+${n} memory`,
   close: 'Close',
   finalLine: 'Make us dream!',
+  view2d: 'Accessible 2D view',
+  view3d: 'Immersive 3D visit',
+  skipIntro: 'Skip',
+  loading: 'Travelling to 2046…',
+  sound: 'Ambient sound',
+  hint3d: 'Scroll or ↑ ↓ to move · ← → to change exhibit · Enter to open',
+  timelineNav: 'Travel through time',
+  exhibitList: 'Museum exhibits, in chronological order',
+  yearIs: (y: number) => `Year ${y}`,
+  welcome3d:
+    'Welcome to the 3D museum. Scroll or use the arrow keys to travel through time.',
+  closeCard: 'Close card',
+  exhibitAria: (year: number, title: string, room: string, kind: string, mem: string) =>
+    `${year}, ${title}, ${room} room, ${kind}${mem}`,
+  memoryAria: (n: number) => `, memory ${n}%`,
   footer: 'Code under MIT licence · Content under CC BY-SA 4.0 · Nuit de l’Info 2026',
 }
 

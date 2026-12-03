@@ -7,7 +7,7 @@ import { useUiStore } from '../store/useUiStore'
 
 const SPARKS = ['✨', '🌟', '💫', '⭐', '✨', '🌠', '💫', '🌟']
 
-export function MemoryMeter() {
+export function MemoryMeter({ compact = false }: { compact?: boolean }) {
   const t = useT()
   const off = useMotionOff()
   const memory = useMuseumStore((s) => s.memory)
@@ -28,7 +28,7 @@ export function MemoryMeter() {
   return (
     <section
       aria-label={t.memoryFuture}
-      className="sticky top-0 z-30 border-y border-white/10 bg-night/90 px-5 py-3 backdrop-blur"
+      className={`sticky top-0 z-30 border-y border-white/10 bg-night/85 px-4 backdrop-blur sm:px-5 ${compact ? 'py-1.5' : 'py-3'}`}
     >
       <div className="mx-auto max-w-3xl">
         <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm sm:text-base">

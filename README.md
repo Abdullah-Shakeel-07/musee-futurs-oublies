@@ -18,9 +18,26 @@ This museum is a timeline from 2006 to 2046:
 Bilingual (French by default / English), with room filters (health, space,
 planet, digital, humanity).
 
+## Two ways to visit
+
+- **3D museum (default):** an immersive night gallery built with React Three
+  Fiber. A time portal pulls you in, then you travel down a long corridor — 2006
+  at the entrance, 2046 at the far end — with the exhibits hanging on both walls.
+  Past 2026 the fog thickens and the memories flicker and fade. Restoring one
+  triggers a burst of light.
+  - Move: scroll wheel / trackpad, `↑ ↓` or `W S`, touch drag, or click the
+    timeline bar at the bottom. `← →` jump to the previous/next exhibit,
+    `Enter` opens it, `Esc` closes it.
+  - Optional ambient soundtrack, synthesised in the browser (muted by default).
+- **Accessible 2D view:** the same exhibits and features as a plain scrolling
+  timeline. It is used automatically when WebGL is unavailable or the visitor
+  prefers reduced motion, and a button always lets you switch between the views.
+
 ## Accessibility
 
 - Semantic HTML, full keyboard navigation, visible focus, skip link.
+- In 3D, every frame is also a real button (Tab / `← →`), the camera follows
+  keyboard focus, and the current year and exhibit are announced to screen readers.
 - **Readable mode** removes every blur, fade and glitch effect and enlarges text.
 - Glitched titles keep the real title in `aria-label`; the visual text is `aria-hidden`.
 - An `aria-live` region announces restored memories.
@@ -30,7 +47,8 @@ planet, digital, humanity).
 ## Tech
 
 Vite · React 19 · TypeScript · Tailwind CSS v4 · framer-motion · zustand
-(persisted to `localStorage`).
+(persisted to `localStorage`) · three.js, @react-three/fiber, drei and
+postprocessing (bloom, vignette) for the 3D museum, lazy-loaded.
 
 ```bash
 npm install
@@ -44,7 +62,10 @@ the storage can later be swapped for a backend such as Supabase.
 
 ## Royalty-free resources
 
-No copyrighted images are used: the visuals are emoji, CSS and system fonts.
+No copyrighted images, 3D models or audio files are used: the visuals are
+emoji, CSS and procedural geometry, and the soundtrack is generated live with
+the Web Audio API. The only bundled asset is the Inter font (SIL Open Font
+License).
 Facts come from Wikipedia (linked on each real exhibit).
 
 ## Licences

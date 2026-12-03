@@ -4,5 +4,12 @@
   "rules": {
     "react/rules-of-hooks": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+  },
+  "overrides": [
+    {
+      // react-three-fiber animates by mutating objects inside useFrame (outside React rendering)
+      "files": ["src/three/**"],
+      "rules": { "react/immutability": "off" }
+    }
+  ]
 }

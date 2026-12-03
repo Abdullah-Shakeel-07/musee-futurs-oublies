@@ -1,6 +1,8 @@
 import { motion } from 'framer-motion'
 import { useT } from '../i18n'
 import { useMuseumStore } from '../store/useMuseumStore'
+import { webglAvailable } from '../lib/webgl'
+import { useUiStore } from '../store/useUiStore'
 import type { Lang } from '../types'
 
 const btn =
@@ -8,7 +10,7 @@ const btn =
   'border-white/25 text-slate-200 hover:bg-white/10 ' +
   'aria-pressed:border-future aria-pressed:bg-future aria-pressed:text-night'
 
-function Toggle({
+export function Toggle({
   pressed,
   onClick,
   children,
@@ -28,6 +30,7 @@ export function Header() {
   const t = useT()
   const { language, setLanguage, readableMode, setReadableMode, reducedMotion, setReducedMotion } =
     useMuseumStore()
+  const setView = useUiStore((s) => s.setView)
 
   return (
     <header className="relative overflow-hidden px-5 pt-6 pb-10 text-center sm:pb-14">
@@ -46,6 +49,15 @@ export function Header() {
         <Toggle pressed={readableMode} onClick={() => setReadableMode(!readableMode)}>
           {t.readableMode}
         </Toggle>
+        {webglAvailable() && (
+          <button
+            type="button"
+            onClick={() => setView('3d')}
+            className="rounded-full bg-memory px-4 py-1.5 text-sm font-semibold text-night hover:bg-white"
+          >
+            {t.view3d}
+          </button>
+        )}
         <Toggle pressed={reducedMotion} onClick={() => setReducedMotion(!reducedMotion)}>
           {t.reducedMotion}
         </Toggle>
