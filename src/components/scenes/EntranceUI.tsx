@@ -13,16 +13,19 @@ export function EntranceUI() {
   const view = useUiStore((s) => s.view)
   const saved = useMuseumStore((s) => s.scene)
   const hasProgress = useMuseumStore(
-    (s) => s.scene !== 'entrance' || s.introSeen || Object.keys(s.missions).length > 0,
+    (s) => s.scene !== 'entrance' || s.introSeen || s.fragmentsFound.length > 0,
   )
   const [opening, setOpening] = useState(false)
+  const [name, setName] = useState(() => useMuseumStore.getState().playerName)
   const [confirm, setConfirm] = useState(false)
   const enterBtn = useRef<HTMLButtonElement>(null)
 
   useEffect(() => enterBtn.current?.focus(), [])
 
+
   const enter = () => {
     setOpening(true)
+    useMuseumStore.getState().setPlayerName(name)
     useUiStore.getState().announce(t.doorsOpening, true)
     if (view === '3d' && !calmMotion()) {
       // the doors push open in the 3D scene, which then moves on to the stairs
@@ -40,9 +43,34 @@ export function EntranceUI() {
   return (
     <Stage bottom>
       <div className={`${stagePanel} max-w-xl`}>
-        <h1 className="font-display text-2xl leading-tight font-bold text-white sm:text-4xl">{t.title}</h1>
-        <p className="mt-3 text-base leading-relaxed text-slate-100 sm:text-lg">{t.storyIntro}</p>
-        <p className="mt-2 text-sm text-memory">{opening ? t.doorsOpening : t.tagline}</p>
+        <h1 className="font-display sr-only leading-tight font-bold text-white sm:not-sr-only sm:text-4xl">{t.title}</h1>
+        <div className="mt-3 text-base leading-relaxed text-slate-100 sm:text-lg">
+          {t.introLines.map((l) => (
+            <p key={l}>{l}</p>
+          ))}
+        </div>
+        <form
+          className="mt-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!opening) enter()
+          }}
+        >
+          <label htmlFor="player-name" className="block text-sm font-semibold text-white">
+            {t.namePrompt} <span className="font-normal text-slate-300">{t.nameOptional}</span>
+          </label>
+          <input
+            id="player-name"
+            type="text"
+            value={name}
+            maxLength={24}
+            autoComplete="given-name"
+            placeholder={t.defaultName}
+            onChange={(e) => setName(e.target.value)}
+            className="mt-1 w-full max-w-xs rounded-lg border border-white/30 bg-ink px-3 py-2 text-center text-white placeholder:text-slate-400"
+          />
+        </form>
+        <p aria-live="polite" className="mt-2 min-h-5 text-sm text-memory">{opening ? t.doorsOpening : ''}</p>
 
         <div className="mt-5 flex flex-col items-center gap-3">
           <button

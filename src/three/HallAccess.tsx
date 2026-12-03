@@ -31,7 +31,7 @@ export function HallAccess() {
       ))}
       <li>
         <button type="button" aria-disabled={!exitOpen} className={reveal} onClick={leaveMuseum}>
-          🌌 {exitOpen ? t.exitHallLabel : `${t.exitLabel} — ${t.missionTodo}`}
+          🌌 {exitOpen ? t.exitHallLabel : `${t.exitLabel} — ${t.fragMissing}`}
         </button>
       </li>
     </ul>

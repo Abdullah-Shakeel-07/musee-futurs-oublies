@@ -1,35 +1,19 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { CuratorChat } from '../../games/CuratorChat'
 import { useT } from '../../i18n'
+import { useMuseumStore } from '../../store/useMuseumStore'
 import { closePanel } from '../../lib/scenes'
 import { useExitOpen } from '../../lib/progress'
-import { useActiveScene } from '../../hooks/useActiveScene'
-import { useMuseumStore } from '../../store/useMuseumStore'
 import { PanelShell } from './PanelShell'
 
-/**
- * TODO-CHALLENGE: Copilote Responsable
- * ------------------------------------
- * The Curator's scripted dialogue below is a placeholder. Connect the AI chat here:
- * `onAsk` will receive the visitor's question and resolve with the Curator's answer, which
- * should be appended to this panel (and announced through the aria-live region).
- * Then enable the "Poser une question" button instead of the disabled placeholder.
- */
-export interface CuratorPanelProps {
-  onAsk?: (question: string) => Promise<string>
-}
-
-export function CuratorPanel(_props: CuratorPanelProps) {
+/** The AI chat (Copilote Responsable) lives in `src/games/CuratorChat.tsx`. */
+export function CuratorPanel() {
   const t = useT()
-  const scene = useActiveScene()
+  const lang = useMuseumStore((s) => s.language)
   const exitOpen = useExitOpen()
-  const lines = scene === 'lobby' ? t.curatorLobby : exitOpen ? t.curatorHallOpen : t.curatorHallClosed
+  const lines = exitOpen ? t.curatorHallOpen : t.curatorHallClosed
   const [i, setI] = useState(0)
   const last = i === lines.length - 1
-
-  // "Talk to the Curator": done once the visitor has heard everything
-  useEffect(() => {
-    if (last) useMuseumStore.getState().completeMission('curator')
-  }, [last])
 
   return (
     <PanelShell title={t.curatorName} icon="🔮" onClose={closePanel} initial="[data-primary]">
@@ -59,15 +43,7 @@ export function CuratorPanel(_props: CuratorPanelProps) {
         </button>
       </div>
       <div className="mt-4 border-t border-white/10 pt-3">
-        {/* TODO-CHALLENGE: Copilote Responsable — replace this disabled button with the chat input */}
-        <button
-          type="button"
-          disabled
-          aria-disabled="true"
-          className="w-full cursor-not-allowed rounded-full border border-dashed border-white/25 px-4 py-2 text-sm text-slate-400"
-        >
-          💬 {t.askQuestion} · {t.comingSoon}
-        </button>
+        <CuratorChat lang={lang} />
       </div>
     </PanelShell>
   )

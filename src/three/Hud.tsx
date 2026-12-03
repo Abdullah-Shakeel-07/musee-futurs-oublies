@@ -6,12 +6,13 @@ import {
   ExitButton,
   HelpButton,
   MapButton,
-  MissionsButton,
+  JournalButton,
   SettingsButton,
   SoundButton,
   TourButton,
 } from '../components/ActionButtons'
 import { Toggle } from '../components/Header'
+import { ObjectiveLine } from '../components/ObjectiveLine'
 import { SearchBox } from '../components/SearchBox'
 import { useT } from '../i18n'
 import { useMuseumStore } from '../store/useMuseumStore'
@@ -63,6 +64,7 @@ export function Hud({ placed }: { placed: Placed[] }) {
               <span className="md:hidden" aria-hidden="true">2D</span>
               <span className="hidden md:inline">{t.view2d}</span>
             </button>
+            <JournalButton />
             <SoundButton />
             <HelpButton />
             <SettingsButton />
@@ -70,6 +72,9 @@ export function Hud({ placed }: { placed: Placed[] }) {
         </div>
       </div>
 
+      <div className="pointer-events-auto flex justify-center px-3 pb-1">
+        <ObjectiveLine />
+      </div>
       <div className="pointer-events-auto">
         <MemoryMeter compact />
       </div>
@@ -82,7 +87,6 @@ export function Hud({ placed }: { placed: Placed[] }) {
             <TourButton />
             <DonateButton />
             <MapButton />
-            <MissionsButton />
           </div>
         )}
       </div>

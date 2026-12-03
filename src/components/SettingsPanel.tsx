@@ -8,7 +8,7 @@ import { useMuseumStore } from '../store/useMuseumStore'
 import { useUiStore } from '../store/useUiStore'
 import type { Lang } from '../types'
 import { useActiveScene } from '../hooks/useActiveScene'
-import { DonateButton, ExitButton, MapButton, MissionsButton, TourButton } from './ActionButtons'
+import { DonateButton, ExitButton, MapButton, TourButton } from './ActionButtons'
 import { SearchBox } from './SearchBox'
 
 const seg =
@@ -99,7 +99,6 @@ function Panel() {
             {scene === 'hall' && <TourButton />}
             {scene === 'hall' && <DonateButton />}
             {scene === 'hall' && <MapButton />}
-            <MissionsButton />
             {scene === 'hall' && <ExitButton />}
           </div>
         </div>

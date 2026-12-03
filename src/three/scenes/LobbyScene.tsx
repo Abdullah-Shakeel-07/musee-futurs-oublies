@@ -8,7 +8,6 @@ import { useMuseumStore } from '../../store/useMuseumStore'
 import { useUiStore } from '../../store/useUiStore'
 import { burstApi } from '../burst'
 import { cine, easeInOut } from '../cine'
-import { Curator } from '../Curator'
 import { FONT_URL } from '../font'
 import { Bursts } from '../Particles'
 import { softTexture } from '../textures'
@@ -20,14 +19,13 @@ const VAULT_Z = -13.2
 const LOCKED = new THREE.Color('#ff6b9a')
 const OPEN = new THREE.Color('#7dd3fc')
 
-/** Circular entrance hall: desk, the Curator and the round vault door. */
+/** Circular entrance hall: a dormant desk (scenery) and the round vault door. */
 export function LobbyScene({ motionOff }: { motionOff: boolean }) {
   const t = useT()
   const { camera } = useThree()
   const vaultUnlocked = useMuseumStore((s) => s.vaultUnlocked)
-  const [curatorHover, setCuratorHover] = useState(false)
   const [vaultHover, setVaultHover] = useState(false)
-  useCursor(curatorHover || vaultHover)
+  useCursor(vaultHover)
 
   const door = useRef<THREE.Group>(null)
   const rings = [useRef<THREE.Mesh>(null), useRef<THREE.Mesh>(null), useRef<THREE.Mesh>(null)]
@@ -140,34 +138,6 @@ export function LobbyScene({ motionOff }: { motionOff: boolean }) {
         <Text font={FONT_URL} position={[0, 0.55, 0.82]} fontSize={0.28} color={glow('#9be7ff', 2)} anchorY="middle">
           {t.lobbyTitle.toUpperCase()}
         </Text>
-      </group>
-
-      {/* the Curator (click to talk) */}
-      <group
-        onClick={(e) => {
-          e.stopPropagation()
-          useUiStore.getState().setPanel('curator')
-        }}
-        onPointerOver={(e) => {
-          e.stopPropagation()
-          setCuratorHover(true)
-        }}
-        onPointerOut={() => setCuratorHover(false)}
-      >
-        <Curator position={[-4.2, 2.7, 3.2]} hovered={curatorHover} motionOff={motionOff} />
-        <mesh position={[-4.2, 2.7, 3.2]}>
-          <sphereGeometry args={[1.5, 8, 8]} />
-          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-        </mesh>
-        <mesh position={[-4.2, 0.3, 3.2]}>
-          <cylinderGeometry args={[0.7, 0.9, 0.6, 24]} />
-          <meshLambertMaterial color="#10142e" />
-        </mesh>
-        <Billboard position={[-4.2, 4.3, 3.2]}>
-          <Text font={FONT_URL} fontSize={0.3} color={glow('#c4b5fd', 2.2)} anchorY="middle">
-            {t.curatorName}
-          </Text>
-        </Billboard>
       </group>
 
       {/* the vault: glowing rings, round door that rolls aside */}

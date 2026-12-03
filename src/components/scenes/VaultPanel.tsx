@@ -1,15 +1,10 @@
+import { VaultPuzzle } from '../../games/VaultPuzzle'
 import { useT } from '../../i18n'
 import { closePanel, goScene } from '../../lib/scenes'
 import { useMuseumStore } from '../../store/useMuseumStore'
 import { PanelShell } from './PanelShell'
 
-/**
- * TODO-CHALLENGE: Cyber Escape
- * ----------------------------
- * The vault currently opens with a demo button or the visitor pass. The Cyber Escape puzzles
- * go where the marked slot is below: when the visitor solves them, call `onUnlock('puzzle')`.
- * `onUnlock` plays the vault animation, sets `vaultUnlocked` in the store and enters the hall.
- */
+/** The Cyber Escape puzzle lives in `src/games/VaultPuzzle.tsx`; solving it calls `onUnlock('puzzle')`. */
 export interface VaultPanelProps {
   onUnlock: (method: 'demo' | 'pass' | 'puzzle') => void
 }
@@ -17,6 +12,7 @@ export interface VaultPanelProps {
 export function VaultPanel({ onUnlock }: VaultPanelProps) {
   const t = useT()
   const unlocked = useMuseumStore((s) => s.vaultUnlocked)
+  const lang = useMuseumStore((s) => s.language)
 
   if (unlocked) {
     return (
@@ -42,8 +38,7 @@ export function VaultPanel({ onUnlock }: VaultPanelProps) {
       </div>
       <p className="leading-relaxed text-slate-100">{t.vaultText}</p>
 
-      {/* TODO-CHALLENGE: Cyber Escape — mount the puzzles here (call onUnlock('puzzle') when solved) */}
-      <div data-slot="cyber-escape" />
+      <VaultPuzzle lang={lang} onSolve={() => onUnlock('puzzle')} />
 
       <div className="mt-5 flex flex-col gap-2">
         <button

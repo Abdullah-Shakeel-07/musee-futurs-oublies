@@ -1,12 +1,13 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
-import { DonateButton, ExitButton, MapButton, MissionsButton, TourButton } from './components/ActionButtons'
+import { DonateButton, ExitButton, JournalButton, MapButton, TourButton } from './components/ActionButtons'
 import { DonateModal } from './components/DonateModal'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { LiveRegion } from './components/LiveRegion'
 import { LoadingScreen } from './components/LoadingScreen'
 import { MemoryMeter } from './components/MemoryMeter'
+import { ObjectiveLine } from './components/ObjectiveLine'
 import { NotFound } from './components/NotFound'
 import { Onboarding } from './components/Onboarding'
 import { PortalFlash } from './components/PortalFlash'
@@ -17,7 +18,7 @@ import { Timeline } from './components/Timeline'
 import { TourBar } from './components/TourBar'
 import { EntranceUI } from './components/scenes/EntranceUI'
 import { LobbyUI } from './components/scenes/LobbyUI'
-import { MissionCelebration } from './components/scenes/MissionCelebration'
+import { FragmentFlash } from './components/scenes/FragmentFlash'
 import { OutroUI } from './components/scenes/OutroUI'
 import { PanelHost } from './components/scenes/PanelHost'
 import { SceneFade } from './components/scenes/SceneFade'
@@ -28,7 +29,7 @@ import { useDeepLink } from './hooks/useDeepLink'
 import { useMotionOff } from './hooks/useMotionOff'
 import { useTimeSpent } from './hooks/useTimeSpent'
 import { useT } from './i18n'
-import { useMissionWatcher } from './lib/missions'
+import { useFragmentWatcher } from './lib/fragments'
 import { useMuseumStore } from './store/useMuseumStore'
 import { useUiStore } from './store/useUiStore'
 
@@ -50,6 +51,9 @@ function HallPage2D() {
       </a>
       <Header />
       <MemoryMeter />
+      <div className="mx-auto mb-3 flex max-w-3xl justify-center px-5">
+        <ObjectiveLine />
+      </div>
       <main id="main" tabIndex={-1} className="outline-none">
         <RoomFilters />
         <div className="mx-auto -mt-2 mb-6 flex max-w-3xl flex-wrap items-center justify-center gap-2 px-5">
@@ -57,7 +61,7 @@ function HallPage2D() {
           <TourButton />
           <DonateButton />
           <MapButton />
-          <MissionsButton />
+          <JournalButton />
           <ExitButton />
         </div>
         <StationList />
@@ -110,7 +114,7 @@ function Museum() {
   }, [view])
 
   useDeepLink()
-  useMissionWatcher()
+  useFragmentWatcher()
   useTimeSpent()
 
   // Time is running out: memories fade every 30 seconds
@@ -144,7 +148,7 @@ function Museum() {
       <SettingsPanel />
       <PanelHost />
       <PortalFlash />
-      <MissionCelebration />
+      <FragmentFlash />
       <SceneFade />
       <LiveRegion />
     </MotionConfig>

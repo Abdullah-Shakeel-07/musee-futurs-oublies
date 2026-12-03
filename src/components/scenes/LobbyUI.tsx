@@ -3,7 +3,6 @@ import { useT } from '../../i18n'
 import { goScene } from '../../lib/scenes'
 import { useMuseumStore } from '../../store/useMuseumStore'
 import { useUiStore } from '../../store/useUiStore'
-import { MissionsButton } from '../ActionButtons'
 import { Stage, stagePanel } from './Stage'
 
 /** Scene 3 — the lobby: talk to the Curator, examine the vault. (Also the 2D equivalent of the 3D objects.) */
@@ -20,13 +19,9 @@ export function LobbyUI() {
         <h1 className="font-display text-xl font-bold text-white sm:text-2xl">{t.lobbyTitle}</h1>
         <p className="mt-2 leading-relaxed text-slate-100">{t.lobbyText}</p>
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-          <button ref={first} type="button" className={btn} onClick={() => setPanel('curator')}>
-            🔮 {t.talkCurator}
-          </button>
-          <button type="button" className={btn} onClick={() => setPanel('vault')}>
+          <button ref={first} type="button" className={btn} onClick={() => setPanel('vault')}>
             {unlocked ? '🔓' : '🔒'} {t.examineVault}
           </button>
-          <MissionsButton />
         </div>
         {unlocked && (
           <button

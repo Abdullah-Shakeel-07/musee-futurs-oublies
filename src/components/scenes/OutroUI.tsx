@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { EXHIBITS } from '../../data/exhibits'
-import { MISSIONS } from '../../data/missions'
-import { RESTORE_LEVEL } from '../../data/missions'
+import { FRAGMENTS } from '../../lib/narrative'
 import { useT } from '../../i18n'
 import { calmMotion, goScene, resetAll } from '../../lib/scenes'
 import { shareOrCopy } from '../../lib/share'
@@ -17,7 +16,7 @@ export function OutroUI() {
   const [p, setP] = useState(0)
   const [confirm, setConfirm] = useState(false)
   const [fallbackUrl, setFallbackUrl] = useState<string | null>(null)
-  const { memory, visited, missions, timeSpent, donated, setOutroSeen } = useMuseumStore()
+  const { memory, visited, fragmentsFound, playerName, timeSpent, donated, setOutroSeen } = useMuseumStore()
   const announce = useUiStore((s) => s.announce)
   const title = useRef<HTMLHeadingElement>(null)
   const finished = p >= 1
@@ -57,11 +56,11 @@ export function OutroUI() {
   }, [finished])
 
   const total = EXHIBITS.length + donated.length
-  const saved = Object.values(memory).filter((v) => v >= RESTORE_LEVEL).length
+  const saved = Object.values(memory).filter((v) => v >= 80).length
   const stats: [string, string][] = [
     [t.sumMemories, `${saved} / ${Object.keys(memory).length}`],
     [t.sumVisited, `${Object.keys(visited).length} / ${total}`],
-    [t.sumMissions, `${Object.keys(missions).length} / ${MISSIONS.length}`],
+    [t.sumMissions, `${fragmentsFound.length} / ${FRAGMENTS.length}`],
     [t.sumTime, t.duration(timeSpent)],
   ]
 
@@ -88,7 +87,7 @@ export function OutroUI() {
       ) : (
         <div className={`${stagePanel} max-w-xl`}>
           <h1 ref={title} tabIndex={-1} className="font-display text-2xl font-bold text-past outline-none sm:text-3xl">
-            {t.outroTitle}
+            {t.outroTitle}{playerName ? `, ${playerName}` : ''}
           </h1>
           <p className="mt-3 text-base leading-relaxed text-slate-100 sm:text-lg">{t.outroText}</p>
 
