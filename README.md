@@ -70,8 +70,7 @@ Entrance → Stairs → Lobby → Hall → Outro, in both the 3D museum (one per
 - **Missions**: configured in `src/data/missions.ts`; each completion is celebrated and announced (aria-live).
 - **Outro**: the exit portal opens at memory ≥ 90% or ≥ 4 missions; the final screen has a summary, share, revisit and restart.
 
-Hooks for the other challenges are marked `TODO-CHALLENGE`:
-`CuratorPanel.tsx` (Copilote Responsable), `VaultPanel.tsx` (Cyber Escape), `StationPanels.tsx` (Casse-site, CGI All in, curl-moi ça), all in `src/components/scenes/`.
+The challenge games live in `src/games/` (one file per game, with its own README): Casse-site, CGI All in, curl-moi ça, Cyber Escape and Copilote Responsable.
 
 ## Accessibility
 
