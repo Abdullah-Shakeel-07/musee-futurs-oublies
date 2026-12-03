@@ -29,7 +29,7 @@ createServer(async (req, res) => {
     let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => ok(b))
   })
   const fn = handler[req.method] ?? handler.GET
-  const r = await fn(new Request(target, { method: req.method, body }))
+  const r = await fn(new Request(target, { method: req.method, body, headers: req.headers }))
   res.writeHead(r.status, Object.fromEntries(r.headers))
   res.end(await r.text())
   } catch (e) {
