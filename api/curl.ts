@@ -44,7 +44,7 @@ const T = {
       ['/help', 'aide et exemples'],
       ['-d action=listen /exhibit/f2035-mars/restore', 'restaurer un souvenir (POST)'],
     ],
-    options: `English : curl -sL ${SITE}/en (ou ?lang=en). Sans couleurs : ?color=0.`,
+    options: `English : curl -sL ${SITE}/en (ou ?lang=en). Sans couleurs : ?color=0. Texte net : ?fade=0.`,
     cryptic: 'Le terminal se souvient de ce que le navigateur oublie…',
     past: 'ARCHIVES RÉELLES 2006–2026',
     future: 'SOUVENIRS DU FUTUR 2026–2046 (imaginés)',
@@ -97,7 +97,7 @@ const T = {
       ['/help', 'help and examples'],
       ['-d action=listen /exhibit/f2035-mars/restore', 'restore a memory (POST)'],
     ],
-    options: `Français : curl -sL ${SITE}/fr (or ?lang=fr). No colours: ?color=0.`,
+    options: `Français : curl -sL ${SITE}/fr (or ?lang=fr). No colours: ?color=0. Clean text: ?fade=0.`,
     cryptic: 'The terminal remembers what the browser forgets…',
     past: 'REAL ARCHIVES 2006–2026',
     future: 'MEMORIES OF THE FUTURE 2026–2046 (imagined)',
@@ -141,33 +141,32 @@ interface Ctx {
   t: Dict
   s: Style
   state: MuseumState
+  fade: boolean
 }
 
 /**
- * Deterministically erase some letters in proportion to lost memory (like the
- * web UI). Word starts and short words stay intact so the text remains readable.
+ * A light, deterministic "fading" effect (like the web UI): at most one letter
+ * is blanked per word, only in words of 6+ letters, never the first two or the
+ * last letter. The effect stays readable and weakens as memory is restored.
  */
-function fade(text: string, memory: number, seed: string): string {
-  const lost = Math.max(0, (100 - memory) / 100) * 0.22
+function fade(text: string, memory: number, seed: string, on = true): string {
+  if (!on) return text
+  const chance = Math.max(0, (100 - memory) / 100) * 0.55
   let h = 0
   for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0
-  const out: string[] = []
-  let pos = 0
-  let wordLen = 0
-  for (const ch of text) {
-    if (!/\p{L}/u.test(ch)) {
-      out.push(ch)
-      pos = 0
-      continue
-    }
-    wordLen = pos++
+  const rnd = () => {
     h = (h + 0x6d2b79f5) >>> 0
     let r = Math.imul(h ^ (h >>> 15), 1 | h)
     r ^= r + Math.imul(r ^ (r >>> 7), 61 | r)
-    const rnd = ((r ^ (r >>> 14)) >>> 0) / 4294967296
-    out.push(wordLen > 0 && rnd < lost ? '·' : ch)
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296
   }
-  return out.join('')
+  return text.replace(/\p{L}{6,}/gu, (word) => {
+    if (rnd() >= chance) return word
+    const letters = Array.from(word)
+    const i = 2 + Math.floor(rnd() * (letters.length - 3))
+    letters[i] = '·'
+    return letters.join('')
+  })
 }
 
 const memOf = (c: Ctx, e: Exhibit): number => (e.era === 'past' ? 100 : memoryOf(c.state, e.id))
@@ -202,7 +201,7 @@ function exhibitBlock(c: Ctx, e: Exhibit): string[] {
     paint(c.s, tone, `${e.year}  `) + paint(c.s, 'bold', e.title[c.lang]),
     paint(c.s, 'grey', `      ${c.t.room}: ${c.t.rooms[e.room]}  ·  id: ${e.id}`),
   ]
-  const body = future ? fade(e.text[c.lang], m, e.id) : e.text[c.lang]
+  const body = future ? fade(e.text[c.lang], m, e.id, c.fade) : e.text[c.lang]
   out.push(...wrap(body, WRAP, '      '))
   out.push(`      ${c.t.memory} ${bar(m, 20)} ${Math.round(m)}%${future ? '' : '  (' + c.t.real + ')'}`)
   return out
@@ -258,7 +257,7 @@ function exhibitPage(c: Ctx, e: Exhibit): string[] {
   const m = memOf(c, e)
   const out = header(c, `${e.year} — ${c.t.rooms[e.room]}`)
   out.push('', paint(c.s, 'bold', `${e.title[c.lang]}`), '')
-  out.push(...wrap(e.era === 'future' ? fade(e.text[c.lang], m, e.id) : e.text[c.lang]), '')
+  out.push(...wrap(e.era === 'future' ? fade(e.text[c.lang], m, e.id, c.fade) : e.text[c.lang]), '')
   out.push(`${c.t.memory} ${bar(m, 30)} ${Math.round(m)}%`)
   out.push(e.era === 'past' ? c.t.real : paint(c.s, 'magenta', c.t.imagined), '')
   if (e.source) out.push(`${c.t.source}: ${e.source}`)
@@ -319,7 +318,7 @@ function restoredPage(c: Ctx, e: Exhibit, action: string, before: number, after:
   out.push(`${c.t.memory}  ${bar(before, 20)} ${before}%`)
   out.push(`      ${paint(c.s, 'green', '↓ +' + ACTIONS[action] + ' (' + action + ')')}`)
   out.push(`${c.t.memory}  ${paint(c.s, 'green', bar(after, 20))} ${after}%`, '')
-  out.push(...wrap(fade(e.text[c.lang], after, e.id), WRAP, '  '))
+  out.push(...wrap(fade(e.text[c.lang], after, e.id, c.fade), WRAP, '  '))
   out.push('', paint(c.s, 'grey', c.t.sync))
   out.push(...footer(c))
   return out
@@ -360,7 +359,7 @@ async function handle(request: Request): Promise<Response> {
   const lang: Lang = asked === 'en' || (!asked && acceptsEn) ? 'en' : 'fr'
   const color = url.searchParams.get('color') !== '0' && !process.env.NO_COLOR
   const state = await loadState()
-  const c: Ctx = { lang, t: T[lang], s: { color }, state }
+  const c: Ctx = { lang, t: T[lang], s: { color }, state, fade: url.searchParams.get('fade') !== '0' }
   const parts = path.split('/').filter(Boolean)
 
   // POST /exhibit/<id>/restore  (action=read|listen|quiz)
