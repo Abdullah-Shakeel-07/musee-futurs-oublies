@@ -5,20 +5,21 @@ import { webglAvailable } from '../../lib/webgl'
 import { useMuseumStore } from '../../store/useMuseumStore'
 import { useUiStore } from '../../store/useUiStore'
 import { SCENES, type Lang } from '../../types'
-import { useMissions } from '../../lib/progress'
-import { SettingsButton, SoundButton } from '../ActionButtons'
+import { useFragments } from '../../lib/progress'
+import { JournalButton, SettingsButton, SoundButton } from '../ActionButtons'
+import { ObjectiveLine } from '../ObjectiveLine'
 import { Toggle } from '../Header'
 
 /** Small progress indicator of the visit: which step of the story, and the missions. */
 export function VisitProgress() {
   const t = useT()
   const scene = useActiveScene()
-  const { count, total } = useMissions()
+  const { count, total } = useFragments()
   const idx = SCENES.indexOf(scene)
   return (
     <div role="group" aria-label={t.visitProgress} className="flex items-center gap-3 text-xs text-slate-200 sm:text-sm">
       <span className="sr-only">
-        {t.stepOf(idx + 1, SCENES.length)} — {t.sceneNames[scene]} — {t.missionsCount(count, total)}
+        {t.stepOf(idx + 1, SCENES.length)} — {t.sceneNames[scene]} — {t.fragmentsCount(count, total)}
       </span>
       <span aria-hidden="true" className="flex items-center gap-1.5">
         {SCENES.map((s, i) => (
@@ -29,7 +30,7 @@ export function VisitProgress() {
         {t.sceneNames[scene]}
       </span>
       <span aria-hidden="true" className="hidden md:inline">
-        · {t.missionsCount(count, total)}
+        · {t.fragmentsCount(count, total)}
       </span>
     </div>
   )
@@ -53,6 +54,7 @@ export function SceneChrome() {
             </Toggle>
           ))}
         </div>
+        <JournalButton />
         <SoundButton />
         {view === '3d' ? (
           <button
@@ -94,6 +96,9 @@ export function Stage({ children, bottom = false }: { children: ReactNode; botto
         <div className="bg-gradient-to-b from-night/90 to-transparent">
           <SceneChrome />
         </div>
+        <div className="pointer-events-auto flex justify-center px-3">
+          <ObjectiveLine />
+        </div>
         <div className={`flex min-h-0 flex-1 justify-center overflow-y-auto p-3 sm:p-6 ${align}`}>{children}</div>
       </div>
     )
@@ -101,6 +106,9 @@ export function Stage({ children, bottom = false }: { children: ReactNode; botto
   return (
     <div className="flex min-h-svh flex-col bg-[radial-gradient(ellipse_at_top,rgba(125,211,252,0.16),transparent_65%)]">
       <SceneChrome />
+      <div className="flex justify-center px-3">
+        <ObjectiveLine />
+      </div>
       <main id="main" tabIndex={-1} className="flex flex-1 items-center justify-center p-4 outline-none">
         {children}
       </main>

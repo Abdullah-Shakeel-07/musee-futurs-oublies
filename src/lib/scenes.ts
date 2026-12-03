@@ -106,7 +106,7 @@ export function ensureHall(): number {
   useMuseumStore.setState((m) => ({
     vaultUnlocked: true,
     introSeen: true,
-    missions: { ...m.missions, vault: true },
+    fragmentsFound: m.fragmentsFound.includes('frag-vault') ? m.fragmentsFound : [...m.fragmentsFound, 'frag-vault'],
   }))
   goScene('hall', 'dark')
   return 1400

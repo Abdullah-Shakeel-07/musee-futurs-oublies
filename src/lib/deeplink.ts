@@ -40,7 +40,7 @@ if (initialDeepLink) {
     scene: 'hall',
     vaultUnlocked: true,
     introSeen: true,
-    missions: { ...m.missions, vault: true },
+    fragmentsFound: m.fragmentsFound.includes('frag-vault') ? m.fragmentsFound : [...m.fragmentsFound, 'frag-vault'],
   }))
   useUiStore.setState({ landed: true })
 }

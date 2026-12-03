@@ -1,4 +1,4 @@
-import { useExitOpen, useMissions } from '../lib/progress'
+import { useExitOpen, useFragments } from '../lib/progress'
 import { leaveMuseum } from '../lib/scenes'
 import { startTour, stopTour } from '../lib/tour'
 import { setAmbient } from '../three/ambient'
@@ -81,14 +81,20 @@ export function MapButton() {
   )
 }
 
-/** Opens the mission board, with the count of completed missions. */
-export function MissionsButton() {
+/** Opens the Journal (always reachable), with the number of fragments found. */
+export function JournalButton() {
   const t = useT()
-  const { count, total } = useMissions()
+  const { count, total } = useFragments()
   const setPanel = useUiStore((s) => s.setPanel)
   return (
-    <button type="button" data-close-on-click className={base} onClick={() => setPanel('board')}>
-      🎯 {t.missionsCount(count, total)}
+    <button
+      type="button"
+      data-close-on-click
+      className={base}
+      aria-label={`${t.journalLabel} — ${t.fragProgress(count, total)}`}
+      onClick={() => setPanel('journal')}
+    >
+      📓 {t.journalLabel} <span aria-hidden="true">{count}/{total}</span>
     </button>
   )
 }

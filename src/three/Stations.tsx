@@ -6,7 +6,7 @@ import { STATIONS, stationView, type Station } from '../data/stations'
 import { useT } from '../i18n'
 import { forTroika } from '../lib/text'
 import { openStation } from '../lib/scenes'
-import { useMissions } from '../lib/progress'
+import { useFragments } from '../lib/progress'
 import { useMuseumStore } from '../store/useMuseumStore'
 import { isModalOpen, useUiStore } from '../store/useUiStore'
 import { Curator } from './Curator'
@@ -149,7 +149,7 @@ function Terminal({ st, g, motionOff }: { st: Station; g: Glow; motionOff: boole
 function Board({ st, g }: { st: Station; g: Glow }) {
   const t = useT()
   const lang = useMuseumStore((s) => s.language)
-  const { list } = useMissions()
+  const { list } = useFragments()
   return (
     <group>
       {[-1.6, 1.6].map((x) => (
@@ -167,20 +167,20 @@ function Board({ st, g }: { st: Station; g: Glow }) {
         <meshBasicMaterial color="#070a1c" />
       </mesh>
       <Text font={FONT_URL} position={[0, 3.55, 0.02]} fontSize={0.17} color={glow(st.color, 2)} anchorY="middle">
-        {forTroika(t.missionsTitle).toUpperCase()}
+        {forTroika(t.journalTitle).toUpperCase()}
       </Text>
-      {list.map(({ mission, done }, i) => (
+      {list.map(({ fragment, found }, i) => (
         <Text
-          key={mission.id}
+          key={fragment.id}
           font={FONT_URL}
           position={[-1.65, 3.2 - i * 0.36, 0.02]}
           fontSize={0.125}
           maxWidth={3.3}
           anchorX="left"
           anchorY="middle"
-          color={done ? glow('#4ee08f', 1.8) : '#c9cdea'}
+          color={found ? glow('#4ee08f', 1.8) : '#c9cdea'}
         >
-          {`${done ? '[x]' : '[ ]'} ${forTroika(mission.title[lang])}`}
+          {found ? `[x] ${forTroika(fragment.title[lang])}` : '[ ] ???'}
         </Text>
       ))}
     </group>

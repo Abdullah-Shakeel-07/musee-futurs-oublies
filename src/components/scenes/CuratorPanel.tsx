@@ -1,9 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useT } from '../../i18n'
 import { closePanel } from '../../lib/scenes'
 import { useExitOpen } from '../../lib/progress'
-import { useActiveScene } from '../../hooks/useActiveScene'
-import { useMuseumStore } from '../../store/useMuseumStore'
 import { PanelShell } from './PanelShell'
 
 /**
@@ -20,16 +18,10 @@ export interface CuratorPanelProps {
 
 export function CuratorPanel(_props: CuratorPanelProps) {
   const t = useT()
-  const scene = useActiveScene()
   const exitOpen = useExitOpen()
-  const lines = scene === 'lobby' ? t.curatorLobby : exitOpen ? t.curatorHallOpen : t.curatorHallClosed
+  const lines = exitOpen ? t.curatorHallOpen : t.curatorHallClosed
   const [i, setI] = useState(0)
   const last = i === lines.length - 1
-
-  // "Talk to the Curator": done once the visitor has heard everything
-  useEffect(() => {
-    if (last) useMuseumStore.getState().completeMission('curator')
-  }, [last])
 
   return (
     <PanelShell title={t.curatorName} icon="🔮" onClose={closePanel} initial="[data-primary]">

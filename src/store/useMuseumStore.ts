@@ -6,7 +6,7 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { EXHIBITS } from '../data/exhibits'
-import type { Exhibit, Lang, Scene } from '../types'
+import type { Activity, Exhibit, Lang, ProgressContext, Scene, Stage } from '../types'
 
 export const INITIAL_MEMORY = 15
 export const MIN_MEMORY = 5
@@ -45,8 +45,15 @@ interface MuseumState {
   vaultUnlocked: boolean
   introSeen: boolean
   outroSeen: boolean
-  /** Completed mission ids */
-  missions: Record<string, boolean>
+  /** Narrative fragments found (ids from lib/narrative) */
+  fragmentsFound: string[]
+  stage: Stage
+  currentActivity: Activity | null
+  currentPuzzleId?: string
+  hintsUsed: Record<string, number>
+  lastDiscoveryId?: string
+  /** Optional first name typed on the entrance ('' = default) */
+  playerName: string
 
   setLanguage: (lang: Lang) => void
   setReadableMode: (on: boolean) => void
@@ -68,11 +75,19 @@ interface MuseumState {
   unlockVault: () => void
   setIntroSeen: (v: boolean) => void
   setOutroSeen: (v: boolean) => void
-  /** Marks a mission as done. Returns true if it was not done before. */
-  completeMission: (id: string) => boolean
+  /** Records a fragment. Returns true if it was not found before. */
+  addFragment: (id: string) => boolean
+  setStage: (stage: Stage) => void
+  setActivity: (a: Activity | null, puzzleId?: string) => void
+  useHint: (puzzleId: string) => void
+  setPlayerName: (name: string) => void
   /** Wipes progress (scores, chips, donations, visits) but keeps settings. */
   resetVisit: () => void
 }
+
+/** Stage implied by a scene ('archive' is set when the final door is open, see lib/progress). */
+export const stageForScene = (scene: Scene): Stage =>
+  scene === 'entrance' || scene === 'stairs' ? 'awakening' : scene === 'outro' ? 'outro' : 'exploration'
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' &&
@@ -98,7 +113,13 @@ export const useMuseumStore = create<MuseumState>()(
       vaultUnlocked: false,
       introSeen: false,
       outroSeen: false,
-      missions: {},
+      fragmentsFound: [],
+      stage: 'awakening',
+      currentActivity: null,
+      currentPuzzleId: undefined,
+      hintsUsed: {},
+      lastDiscoveryId: undefined,
+      playerName: '',
 
       setLanguage: (language) => set({ language }),
       setReadableMode: (readableMode) => set({ readableMode }),
@@ -140,15 +161,25 @@ export const useMuseumStore = create<MuseumState>()(
       markVisited: (id) => set((s) => (s.visited[id] ? s : { visited: { ...s.visited, [id]: true } })),
       addTime: (seconds) => set((s) => ({ timeSpent: s.timeSpent + seconds })),
       setCelebrated: (celebrated) => set({ celebrated }),
-      setScene: (scene) => set({ scene }),
+      setScene: (scene) => set({ scene, stage: stageForScene(scene) }),
       unlockVault: () => set({ vaultUnlocked: true }),
       setIntroSeen: (introSeen) => set({ introSeen }),
       setOutroSeen: (outroSeen) => set({ outroSeen }),
-      completeMission: (id) => {
-        if (get().missions[id]) return false
-        set((s) => ({ missions: { ...s.missions, [id]: true } }))
+      addFragment: (id) => {
+        if (get().fragmentsFound.includes(id)) return false
+        set((s) => ({ fragmentsFound: [...s.fragmentsFound, id], lastDiscoveryId: id }))
         return true
       },
+      setStage: (stage) => set((s) => (s.stage === stage ? s : { stage })),
+      setActivity: (currentActivity, currentPuzzleId) =>
+        set((s) =>
+          s.currentActivity === currentActivity && s.currentPuzzleId === currentPuzzleId
+            ? s
+            : { currentActivity, currentPuzzleId },
+        ),
+      useHint: (puzzleId) =>
+        set((s) => ({ hintsUsed: { ...s.hintsUsed, [puzzleId]: (s.hintsUsed[puzzleId] ?? 0) + 1 } })),
+      setPlayerName: (playerName) => set({ playerName: playerName.trim().slice(0, 24) }),
       resetVisit: () =>
         set({
           memory: initialScores(EXHIBITS),
@@ -162,7 +193,13 @@ export const useMuseumStore = create<MuseumState>()(
           vaultUnlocked: false,
           introSeen: false,
           outroSeen: false,
-          missions: {},
+          fragmentsFound: [],
+          stage: 'awakening',
+          currentActivity: null,
+          currentPuzzleId: undefined,
+          hintsUsed: {},
+          lastDiscoveryId: undefined,
+          playerName: '',
           read: {},
           done: {},
         }),
@@ -184,3 +221,17 @@ export const useMuseumStore = create<MuseumState>()(
     },
   ),
 )
+
+/** Everything the AI companion may know about the visit (read-only snapshot). */
+export function getProgressContext(): ProgressContext {
+  const s = useMuseumStore.getState()
+  return {
+    stage: s.stage,
+    currentActivity: s.currentActivity,
+    currentPuzzleId: s.currentPuzzleId,
+    fragmentsFound: [...s.fragmentsFound],
+    hintsUsed: { ...s.hintsUsed },
+    lastDiscoveryId: s.lastDiscoveryId,
+    playerName: s.playerName,
+  }
+}
