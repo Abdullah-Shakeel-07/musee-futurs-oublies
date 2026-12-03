@@ -1,15 +1,16 @@
 {
-  "rewrites": [
+  "routes": [
     {
-      "source": "/((?!api/|assets/)[^.]*)",
+      "src": "/((?!api/|assets/)[^.]*)",
       "has": [{ "type": "header", "key": "user-agent", "value": "(?i).*(curl|wget|httpie|libcurl).*" }],
-      "destination": "/api/curl?path=/$1"
+      "dest": "/api/curl?path=/$1"
     },
     {
-      "source": "/((?!api/|assets/)[^.]*)",
+      "src": "/((?!api/|assets/)[^.]*)",
       "has": [{ "type": "header", "key": "accept", "value": "^(?!.*text/html).*$" }],
-      "destination": "/api/curl?path=/$1"
+      "dest": "/api/curl?path=/$1"
     },
-    { "source": "/((?!api/|assets/).*)", "destination": "/index.html" }
+    { "handle": "filesystem" },
+    { "src": "/(.*)", "dest": "/index.html" }
   ]
 }
