@@ -28,3 +28,4 @@ dist-ssr
 *-firebase-adminsdk-*.json
 .vercel
 !.env.example
+.env*

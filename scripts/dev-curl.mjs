@@ -1,12 +1,16 @@
 // Local server for everything under api/ (no Vercel account needed).
 //   npm run dev:curl      →  http://localhost:3000
 //   curl -sL localhost:3000/timeline ; curl localhost:3000/api/profiles
-// Optional: FIREBASE_SERVICE_ACCOUNT='<json>' (else state lives in memory).
+// Reads .env.local / .env (e.g. from `vercel env pull`). Optional: FIREBASE_SERVICE_ACCOUNT='<json>' (else state lives in memory).
 import { createServer } from 'node:http'
 import { execFileSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, resolve } from 'node:path'
+
+for (const f of ['.env.local', '.env']) {
+  try { process.loadEnvFile(f) } catch { /* file missing */ }
+}
 
 const out = resolve('node_modules/.tmp/dev-api')
 const names = ['curl', 'profiles', 'session', 'progress', 'state', 'echo', 'fakes']
