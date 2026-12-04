@@ -3,7 +3,7 @@
  *   GET /api/progress  → { profile, progress|null, memory, restores, updatedAt }
  *   PUT /api/progress  { progress, reset? }  → merged and stored
  */
-import { json, limited, profileOf } from './_lib/profiles.js'
+import { isGuest, json, limited, profileOf } from './_lib/profiles.js'
 import { mergeProgress, sanitize } from './_lib/progress.js'
 import { loadState, logEvent, memoryOf, saveState } from './_lib/text/store.js'
 
@@ -14,7 +14,7 @@ export async function GET(request: Request): Promise<Response> {
   const profile = profileOf(request)
   if (!profile) return json({ error: 'no_profile' }, 401)
   const state = await loadState(profile)
-  return json({ profile, progress: state.progress, memory: scores(state), restores: state.restores, journalRead: !!state.journalRead, updatedAt: state.updatedAt })
+  return json({ profile, guest: isGuest(profile), progress: state.progress, memory: scores(state), restores: state.restores, journalRead: !!state.journalRead, updatedAt: state.updatedAt })
 }
 
 export async function PUT(request: Request): Promise<Response> {
@@ -26,6 +26,7 @@ export async function PUT(request: Request): Promise<Response> {
   const clean = sanitize(body?.progress)
   if (!clean) return json({ error: 'bad_payload' }, 400)
   const reset = body?.reset === true
+  if (isGuest(profile)) return json({ ok: true, profile, stored: false, memory: {} }) // guests are never stored
 
   const state = await loadState(profile)
   const now = Date.now()

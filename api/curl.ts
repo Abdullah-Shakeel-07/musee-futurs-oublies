@@ -20,7 +20,7 @@ import {
   wrap,
   type Style,
 } from './_lib/text/render.js'
-import { DEFAULT_PROFILE, PROFILES, isProfileId } from './_lib/profiles.js'
+import { DEFAULT_PROFILE, PROFILES, isGuest, isProfileId } from './_lib/profiles.js'
 import {
   durable,
   loadState,
@@ -205,7 +205,9 @@ const BANNER_W = Math.max(...BANNER.map((l) => l.length))
 function header(c: Ctx, title?: string): string[] {
   const out = ['', fadeLine(c.s), ...BANNER.map((l) => paint(c.s, 'cyan', center(l.padEnd(BANNER_W))))]
   out.push(paint(c.s, 'magenta', center('F U T U R S   O U B L I É S')), fadeLine(c.s))
-  out.push(paint(c.s, 'grey', center(`${c.lang === 'en' ? 'profile' : 'profil'}: ${c.profile}  (/u/test · /u/final)`)))
+  out.push(paint(c.s, 'grey', center(`${c.lang === 'en' ? 'profile' : 'profil'}: ${c.profile}  (/u/test · /u/final · /u/guest)`)))
+  if (isGuest(c.profile))
+    out.push(paint(c.s, 'grey', center(c.lang === 'en' ? 'guest: nothing is saved' : 'invité : rien n’est enregistré')))
   if (title) out.push('', paint(c.s, 'bold', divider(title)))
   return out
 }
