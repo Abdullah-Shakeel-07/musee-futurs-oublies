@@ -5,6 +5,7 @@
  */
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
+import { museumStorage } from '../lib/guest'
 import { EXHIBITS } from '../data/exhibits'
 import type { Activity, Exhibit, Lang, ProgressContext, Scene, Stage } from '../types'
 
@@ -249,7 +250,7 @@ export const useMuseumStore = create<MuseumState>()(
     }),
     {
       name: 'musee-futurs-oublies',
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(museumStorage),
       // `read` and `done` are session-only, so it is left out of persistence
       partialize: ({ read: _read, done: _done, ...rest }) => rest,
     },

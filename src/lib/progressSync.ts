@@ -5,6 +5,7 @@
  */
 import { EXHIBITS } from '../data/exhibits'
 import { INITIAL_MEMORY, MAX_MEMORY, useMuseumStore } from '../store/useMuseumStore'
+import { isGuestMode, setGuestMode } from './guest'
 import { loadProgress, saveProgress, type ProfileId } from './profileApi'
 
 const DATA_KEYS = [
@@ -30,7 +31,13 @@ const defaultMemory = () =>
 export async function hydrate(profile: ProfileId): Promise<boolean> {
   const server = await loadProgress()
   if (!server) return false
+  setGuestMode(profile === 'guest')
   const store = useMuseumStore.getState()
+  if (profile === 'guest') {
+    // A guest always starts from a blank museum; nothing is read from or written to the server.
+    store.resetVisit()
+    return true
+  }
   if (server.progress) {
     store.resetVisit()
     useMuseumStore.setState({
@@ -51,6 +58,7 @@ let last = { fragments: 0, time: 0 }
 
 /** Pushes the current progress now. A shrinking progress means "Reset my visit". */
 export async function flush(keepalive = false) {
+  if (isGuestMode()) return
   window.clearTimeout(timer)
   timer = undefined
   const snap = snapshot()
@@ -63,6 +71,7 @@ export async function flush(keepalive = false) {
 
 /** Starts background sync; returns a cleanup function. */
 export function startSync(): () => void {
+  if (isGuestMode()) return () => {} // guest: no push, no pull
   const s = snapshot()
   last = { fragments: (s.fragmentsFound as string[]).length, time: s.timeSpent as number }
   const unsubscribe = useMuseumStore.subscribe(() => {

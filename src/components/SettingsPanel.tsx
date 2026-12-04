@@ -146,9 +146,16 @@ function Panel() {
                 {profiles.find((p) => p.id === profile)?.name ?? profile}
               </span>
               <button type="button" onClick={() => void switchProfile()} className={seg}>
-                {language === 'fr' ? 'Changer de profil' : 'Switch profile'}
+                {profile === 'guest'
+                  ? language === 'fr' ? 'Quitter l’invité' : 'Leave guest mode'
+                  : language === 'fr' ? 'Changer de profil' : 'Switch profile'}
               </button>
             </div>
+            {profile === 'guest' && (
+              <p className="mt-2 text-sm text-slate-300">
+                {language === 'fr' ? 'Mode invité : rien n’est enregistré.' : 'Guest mode: nothing is saved.'}
+              </p>
+            )}
           </>
         )}
 

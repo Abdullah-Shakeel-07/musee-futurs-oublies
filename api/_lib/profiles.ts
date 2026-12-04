@@ -1,16 +1,21 @@
 /*
- * Two hardcoded profiles, no passwords: pick one and go.
+ * Three hardcoded profiles, no passwords: pick one and go.
  *   test  — for our own testing
  *   final — what the jury sees (also the default for curl without a prefix)
+ *   guest — try the museum without leaving a trace: nothing is stored, on the server or in the browser
  */
 export const PROFILES = [
   { id: 'test', name: 'Test', label: { fr: 'Profil de test', en: 'Test profile' } },
   { id: 'final', name: 'Final', label: { fr: 'Profil final', en: 'Final profile' } },
+  { id: 'guest', name: 'Guest', label: { fr: 'Invité · rien n’est enregistré', en: 'Guest · nothing is saved' } },
 ] as const
 
 export type ProfileId = (typeof PROFILES)[number]['id']
 export const DEFAULT_PROFILE: ProfileId = 'final'
 export const COOKIE = 'museum_profile'
+
+/** The guest never has stored state. */
+export const isGuest = (id: string): boolean => id === 'guest'
 
 export const isProfileId = (v: unknown): v is ProfileId => PROFILES.some((p) => p.id === v)
 
@@ -30,8 +35,9 @@ export function profileOf(request: Request): ProfileId | null {
   return (candidates.find(isProfileId) as ProfileId | undefined) ?? null
 }
 
+/** Guest = session cookie (gone when the browser closes); the others last a year. */
 export const setCookie = (id: ProfileId): string =>
-  `${COOKIE}=${id}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly; Secure`
+  `${COOKIE}=${id}; Path=/;${isGuest(id) ? '' : ' Max-Age=31536000;'} SameSite=Lax; HttpOnly; Secure`
 export const clearCookie = (): string => `${COOKIE}=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly; Secure`
 
 export const json = (data: unknown, status = 200, headers: Record<string, string> = {}): Response =>

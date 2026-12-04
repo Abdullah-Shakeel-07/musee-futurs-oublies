@@ -3,6 +3,7 @@
  * Without credentials (local dev) a per-instance memory copy is used instead.
  */
 import { db, durable } from '../db.js'
+import { isGuest } from '../profiles.js'
 import type { Progress } from '../progress.js'
 
 export { durable }
@@ -32,6 +33,7 @@ const g = globalThis as unknown as { __profiles?: Record<string, MuseumState> }
 const local = () => (g.__profiles ??= {})
 
 export async function loadState(profile: string): Promise<MuseumState> {
+  if (isGuest(profile)) return empty() // a guest always starts from nothing and leaves nothing
   const ref = db()?.collection('profiles').doc(profile)
   if (ref) {
     try {
@@ -46,6 +48,7 @@ export async function loadState(profile: string): Promise<MuseumState> {
 }
 
 export async function saveState(profile: string, state: MuseumState): Promise<void> {
+  if (isGuest(profile)) return
   state.updatedAt = Date.now()
   local()[profile] = state
   try {
@@ -57,6 +60,7 @@ export async function saveState(profile: string, state: MuseumState): Promise<vo
 
 /** Append-only history (what happened, from the web or a terminal). */
 export async function logEvent(profile: string, event: Record<string, unknown>): Promise<void> {
+  if (isGuest(profile)) return
   try {
     await db()?.collection('profiles').doc(profile).collection('events').add({ ...event, at: Date.now() })
   } catch {

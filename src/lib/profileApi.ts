@@ -1,7 +1,7 @@
 /* Thin client for the profile endpoints (api/profiles, api/session, api/progress). */
 import type { Lang } from '../types'
 
-export type ProfileId = 'test' | 'final'
+export type ProfileId = 'test' | 'final' | 'guest'
 export interface ProfileInfo {
   id: ProfileId
   name: string
@@ -9,6 +9,7 @@ export interface ProfileInfo {
 }
 export interface ServerProgress {
   profile: ProfileId
+  guest?: boolean
   progress: Record<string, unknown> | null
   memory: Record<string, number>
   /** The terminal's /journal secret was read */

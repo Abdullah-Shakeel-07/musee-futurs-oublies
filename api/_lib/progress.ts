@@ -107,7 +107,9 @@ const merge = <T extends Record<string, unknown>>(a: T | undefined, b: T | undef
 /** Browser wins for "current" values; progress that only grows (fragments, visits, flags) is never lost. */
 export function mergeProgress(server: Progress | null, client: Progress, reset: boolean): Progress {
   if (!server || reset) return client
-  const out: Progress = { ...server, ...client }
+  // keys the browser did not send (undefined) must not erase what is saved
+  const sent = Object.fromEntries(Object.entries(client).filter(([, v]) => v !== undefined)) as Progress
+  const out: Progress = { ...server, ...sent }
   out.fragmentsFound = union(server.fragmentsFound, client.fragmentsFound)
   out.visited = merge(server.visited, client.visited)
   out.restoredIds = merge(server.restoredIds, client.restoredIds)
