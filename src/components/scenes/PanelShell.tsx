@@ -11,6 +11,7 @@ export function PanelShell({
   children,
   initial,
   isEcho = false,
+  wide = false,
 }: {
   title: string
   icon?: string
@@ -19,6 +20,8 @@ export function PanelShell({
   initial?: string
   /** ÉCHO's own dialog (it may open on top of a game dialog, which is then suspended) */
   isEcho?: boolean
+  /** roomier dialog (the terminal needs 80 columns) */
+  wide?: boolean
 }) {
   const t = useT()
   const id = useId()
@@ -37,7 +40,7 @@ export function PanelShell({
         role="dialog"
         aria-modal="true"
         aria-labelledby={id}
-        className="max-h-[88svh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-white/20 bg-night p-5 shadow-2xl sm:rounded-3xl"
+        className={`max-h-[88svh] w-full ${wide ? 'max-w-3xl' : 'max-w-lg'} overflow-y-auto rounded-t-3xl border border-white/20 bg-night p-5 shadow-2xl sm:rounded-3xl`}
       >
         <div className="flex items-start justify-between gap-3">
           <h2 id={id} className="font-display text-lg font-bold text-white sm:text-xl">
