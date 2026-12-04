@@ -63,9 +63,12 @@ interface MuseumState {
   playerName: string
   /** ÉCHO has greeted the visitor (first line shown) */
   echoGreeted: boolean
+  /** Stations of the Journey bar the visitor has already been to (id → true) */
+  seen: Record<string, boolean>
   /** No proactive ÉCHO bubbles */
   echoSilent: boolean
 
+  markSeen: (id: string) => void
   setLanguage: (lang: Lang) => void
   setReadableMode: (on: boolean) => void
   setReducedMotion: (on: boolean) => void
@@ -140,6 +143,7 @@ export const useMuseumStore = create<MuseumState>()(
       lastDiscoveryId: undefined,
       playerName: '',
       echoGreeted: false,
+      seen: {},
       echoSilent: false,
 
       setLanguage: (language) => set({ language }),
@@ -212,6 +216,7 @@ export const useMuseumStore = create<MuseumState>()(
         return true
       },
       setEchoGreeted: (echoGreeted) => set({ echoGreeted }),
+      markSeen: (id) => set((s) => (s.seen[id] ? s : { seen: { ...s.seen, [id]: true } })),
       setEchoSilent: (echoSilent) => set({ echoSilent }),
       resetVisit: () =>
         set({
@@ -235,6 +240,7 @@ export const useMuseumStore = create<MuseumState>()(
           lastDiscoveryId: undefined,
           playerName: '',
           echoGreeted: false,
+          seen: {},
           read: {},
           done: {},
         }),

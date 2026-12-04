@@ -6,106 +6,168 @@ import { closeEcho } from '../../lib/echoSignals'
 import type { EchoIntent, EchoResponse, EchoSource } from '../../lib/contracts'
 import { getProgressContext, useMuseumStore } from '../../store/useMuseumStore'
 import { useUiStore, type EchoEntry } from '../../store/useUiStore'
-import { PanelShell } from '../scenes/PanelShell'
 import { EchoGlyph } from './EchoGlyph'
 
 const HINT_COOLDOWN_MS = 45_000
-const HOW_ECHO_URL = '/echo' // page built in F6
+const HOW_ECHO_URL = '/echo' // also opened inside the museum (HowEchoModal), so nothing resets
+const SHORT_SENTENCES = 3
+const SHORT_CHARS = 260
 
 let entryId = 0
 const push = (e: Omit<EchoEntry, 'id'>) => useUiStore.setState((s) => ({ echoChat: [...s.echoChat, { ...e, id: ++entryId }] }))
-const badge = 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold'
 
-function Badges({ meta }: { meta: EchoResponse }) {
+/** The first ~3 sentences of an answer (and whether there is more). Lists / line breaks stay untouched when short. */
+function shorten(text: string): { head: string; more: boolean } {
+  const parts = text.match(/[^.!?…\n]+[.!?…]*\s*|\n+/g) ?? [text]
+  const sentences = parts.filter((p) => p.trim())
+  if (sentences.length <= SHORT_SENTENCES && text.length <= SHORT_CHARS * 1.5) return { head: text, more: false }
+  let head = ''
+  let n = 0
+  for (const p of parts) {
+    if (p.trim()) n++
+    if (n > SHORT_SENTENCES || (head.length + p.length > SHORT_CHARS && head)) break
+    head += p
+  }
+  head = head.trim()
+  return head.length < text.trim().length ? { head, more: true } : { head: text, more: false }
+}
+
+/** ONE small icon per answer: its colour is the confidence, its glyph the origin (✦ AI / ⌁ offline). */
+function StatusIcon({ meta }: { meta: EchoResponse }) {
   const t = useT()
-  const conf = {
-    high: { icon: '✔', text: t.echo.confHigh, cls: 'border-emerald-400/60 text-emerald-200' },
-    medium: { icon: '◐', text: t.echo.confMedium, cls: 'border-amber-300/60 text-amber-200' },
-    low: { icon: '⚠', text: t.echo.confLow, cls: 'border-rose-300/70 text-rose-200' },
-  }[meta.confidence]
+  const [show, setShow] = useState(false)
+  const cls = { high: 'border-emerald-400/70 text-emerald-200', medium: 'border-amber-300/70 text-amber-200', low: 'border-rose-300/80 text-rose-200' }[meta.confidence]
+  const label = [t.echo.confWord(meta.confidence), meta.aiUsed ? t.echo.modeAi : t.echo.modeOffline, meta.outOfScope ? t.echo.outOfScope : '']
+    .filter(Boolean)
+    .join(' · ')
   return (
-    <p className="mt-2 flex flex-wrap items-center gap-1.5">
-      <span className={`${badge} ${conf.cls}`}>
-        <span aria-hidden="true">{conf.icon}</span> {conf.text}
-      </span>
-      {meta.aiUsed ? (
-        <span className={`${badge} border-future/60 text-future`}>
-          <span aria-hidden="true">✦</span> {t.echo.ai}
-        </span>
-      ) : (
-        <span className={`${badge} border-slate-400/50 text-slate-300`}>
-          <span aria-hidden="true">⌁</span> {t.echo.offline}
-        </span>
-      )}
-      {meta.hintLevel && (
-        <span className={`${badge} border-memory/60 text-memory`}>
-          <span aria-hidden="true">💡</span> {t.echo.hintCount(meta.hintLevel)}
-        </span>
-      )}
-      {meta.outOfScope && (
-        <span className={`${badge} border-slate-400/50 text-slate-300`}>
-          <span aria-hidden="true">📡</span> {t.echo.outOfScope}
-        </span>
-      )}
-    </p>
+    <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+      <button
+        type="button"
+        aria-label={label}
+        title={label}
+        aria-expanded={show}
+        onClick={() => setShow((v) => !v)}
+        className={`grid size-6 place-items-center rounded-full border text-[11px] hover:bg-white/10 ${cls}`}
+      >
+        <span aria-hidden="true">{meta.aiUsed ? '✦' : '⌁'}</span>
+      </button>
+      {meta.confidence === 'low' && <span className="text-xs font-semibold text-rose-200">{t.echo.notSure}</span>}
+      {meta.hintLevel && <span className="text-xs text-memory">💡 {t.echo.hintCount(meta.hintLevel)}</span>}
+      {show && <span className="text-xs text-slate-300">{label}</span>}
+    </span>
   )
 }
 
 function Sources({ sources }: { sources: EchoSource[] }) {
   const t = useT()
-  if (!sources.length) return null
+  const fragments = sources.filter((s) => s.kind === 'fragment')
+  if (!fragments.length) return null
   const open = (id: string) => {
     closeEcho()
     useUiStore.setState({ panel: 'journal', journalFocusId: id })
   }
   return (
-    <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-slate-300">
-      <span>{t.echo.sources} :</span>
-      {sources.map((s) =>
-        s.kind === 'fragment' ? (
-          <button key={s.kind + s.id} type="button" onClick={() => open(s.id)} className="rounded-full border border-future/50 px-2 py-0.5 text-future hover:bg-future/10">
-            ✦ {s.title}
-          </button>
-        ) : (
-          <span key={s.kind + s.id} className="rounded-full border border-white/20 px-2 py-0.5">
-            {s.title}
-          </span>
-        ),
-      )}
+    <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-300">
+      <span className="sr-only">{t.echo.sources} :</span>
+      {fragments.map((s) => (
+        <button key={s.id} type="button" onClick={() => open(s.id)} className="rounded-full border border-future/50 px-2 py-0.5 text-future hover:bg-future/10">
+          ✦ {s.title}
+        </button>
+      ))}
     </p>
   )
 }
 
-/** ÉCHO's dialog: 4 quick actions, a free question, answers with confidence / origin badges. */
+function Answer({ entry, onRetry }: { entry: EchoEntry; onRetry: () => void }) {
+  const t = useT()
+  const [open, setOpen] = useState(false)
+  const [confirm, setConfirm] = useState(false)
+  const { head, more } = shorten(entry.text)
+  const withheld = !!entry.meta?.spoilerWithheld
+  return (
+    <li className={`mr-6 rounded-2xl rounded-tl-sm border px-3 py-2 text-sm text-white ${withheld ? 'border-amber-300/60 bg-amber-300/10' : 'border-future/40 bg-future/10'}`}>
+      <span className="sr-only">{t.echo.answerFrom} : </span>
+      {withheld && <p className="mb-1 font-semibold text-amber-200">🔒 {t.echo.spoilerTitle}</p>}
+      <p className="leading-relaxed whitespace-pre-line">{open || !more ? entry.text : `${head}…`}</p>
+      {more && (
+        <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="mt-1 text-xs font-semibold text-future underline">
+          {open ? t.echo.readLess : t.echo.readMore}
+        </button>
+      )}
+      {entry.meta && <StatusIcon meta={entry.meta} />}
+      {entry.meta && <Sources sources={entry.meta.sources} />}
+      {entry.retry &&
+        (confirm ? (
+          <div role="alertdialog" aria-label={t.echo.spoilerBtn} className="mt-2 rounded-lg border border-amber-300/50 p-2">
+            <p className="text-xs text-amber-100">{t.echo.spoilerAsk}</p>
+            <div className="mt-2 flex gap-2">
+              <button type="button" onClick={() => { setConfirm(false); onRetry() }} className="rounded-full bg-amber-200 px-3 py-1 text-xs font-semibold text-night hover:bg-white">
+                {t.echo.spoilerYes}
+              </button>
+              <button type="button" autoFocus onClick={() => setConfirm(false)} className="rounded-full border border-white/30 px-3 py-1 text-xs text-white hover:bg-white/10">
+                {t.echo.spoilerNo}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setConfirm(true)} className="mt-2 rounded-full border border-amber-300/70 px-3 py-1 text-xs font-semibold text-amber-100 hover:bg-amber-300/10">
+            {t.echo.spoilerBtn}
+          </button>
+        ))}
+    </li>
+  )
+}
+
+/**
+ * ÉCHO: a compact chat in a side drawer (desktop) / bottom sheet (mobile). It is NOT modal: the
+ * puzzle underneath stays visible and usable, and the sheet can be minimised to its title bar.
+ */
 export function EchoPanel() {
   const t = useT()
   const lang = useMuseumStore((s) => s.language)
   const found = useMuseumStore((s) => s.fragmentsFound)
-  const hintsUsed = useMuseumStore((s) => s.hintsUsed)
   const silent = useMuseumStore((s) => s.echoSilent)
   const last = useMuseumStore((s) => s.lastDiscoveryId)
+  const chips = useMuseumStore((s) => s.chips)
   const chat = useUiStore((s) => s.echoChat)
   const explained = useUiStore((s) => s.explainedId)
+  const readyAt = useUiStore((s) => s.echoHintReadyAt)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
-  const [confirmId, setConfirmId] = useState<number | null>(null)
-  const chips = useMuseumStore((s) => s.chips)
-  const readyAt = useUiStore((s) => s.echoHintReadyAt)
+  const [mini, setMini] = useState(false)
   const [now, setNow] = useState(() => Date.now())
+  const log = useRef<HTMLOListElement>(null)
+  const root = useRef<HTMLElement>(null)
+
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(id)
   }, [])
   const waitSec = Math.max(0, Math.ceil((readyAt - now) / 1000))
-  const log = useRef<HTMLOListElement>(null)
-
-  const puzzle = hintTarget(getProgressContext())
-  const used = puzzle ? Math.min(3, hintsUsed[puzzle] ?? 0) : 0
   const canExplain = !!last && found.includes(last) && explained !== last
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight })
   }, [chat.length, busy])
+
+  // focus the input on open, give the focus back on close; Escape closes while the focus is inside
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null
+    root.current?.querySelector<HTMLElement>('[data-primary]')?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && root.current?.contains(document.activeElement)) {
+        e.preventDefault()
+        e.stopPropagation()
+        closeEcho()
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      previous?.focus?.()
+    }
+  }, [])
 
   const ask = async (intent: EchoIntent, question: string, opts: { allowSpoilers?: boolean; silentUser?: boolean } = {}) => {
     if (busy) return
@@ -115,6 +177,7 @@ export function EchoPanel() {
       useUiStore.setState({ echoHintReadyAt: Date.now() + HINT_COOLDOWN_MS }) // free hint, then a short wait
     }
     setBusy(true)
+    useMuseumStore.getState().markSeen('echo-asked') // ÉCHO has been used: its Journey stop is completed
     const history = useUiStore.getState().echoChat.map((e) => ({ role: e.role, content: e.text }))
     if (!opts.silentUser) push({ role: 'user', text: question })
     const target = hintTarget(getProgressContext())
@@ -134,119 +197,95 @@ export function EchoPanel() {
     void ask('chat', q)
   }
 
-  const quick = 'rounded-full border border-white/40 px-3 py-1.5 text-sm font-semibold text-white hover:bg-white/10 disabled:opacity-40'
-  const suggestions = [t.echo.s1, t.echo.s2, t.echo.s3]
-  const suggestionIntent: EchoIntent[] = ['chat', 'chat', 'chat']
+  const chip = 'rounded-full border border-white/40 px-3 py-1 text-xs font-semibold text-white hover:bg-white/10 disabled:opacity-40'
+  const hintNoChips = waitSec > 0 && chips < 2
+  const hintTitle = waitSec > 0 ? (hintNoChips ? t.echo.hintNoChips : `${t.echo.hintWaiting(waitSec)} · ${t.echo.paidHint}`) : undefined
+  const iconBtn = 'grid size-8 place-items-center rounded-full border border-white/30 text-sm text-white hover:bg-white/10'
 
   return (
-    <PanelShell title={t.echo.name} icon="◉" onClose={closeEcho} initial="[data-primary]" isEcho>
-      <div className="flex items-center gap-3">
-        <EchoGlyph size={44} pulse={busy} />
-        <p className="text-sm text-slate-200">{t.echo.intro}</p>
-      </div>
-
-      <div role="group" aria-label={t.echo.quickLabel} className="mt-3 flex flex-wrap gap-2">
+    <aside
+      ref={root}
+      role="dialog"
+      aria-modal="false"
+      aria-label={t.echo.name}
+      className="fixed inset-x-0 bottom-0 z-[60] flex max-h-[46svh] flex-col rounded-t-2xl border border-white/20 bg-night/95 shadow-2xl backdrop-blur sm:inset-x-auto sm:right-3 sm:bottom-3 sm:max-h-[min(540px,calc(100svh-6rem))] sm:w-[360px] sm:rounded-2xl"
+    >
+      <header className="flex items-center gap-2 border-b border-white/10 px-3 py-2">
+        <EchoGlyph size={28} pulse={busy} still={mini} />
+        <h2 className="font-display flex-1 text-base font-bold text-white">{t.echo.name}</h2>
         <button
           type="button"
-          disabled={busy || (waitSec > 0 && chips < 2)}
-          className={quick}
-          onClick={() => ask('hint', t.echo.hint)}
-          title={waitSec > 0 ? (chips < 2 ? t.echo.hintNoChips : t.echo.hintWaiting(waitSec)) : undefined}
+          aria-pressed={!silent}
+          aria-label={silent ? t.echo.silenceOff : t.echo.silenceOn}
+          title={silent ? t.echo.silenceOff : t.echo.silenceOn}
+          onClick={() => useMuseumStore.getState().setEchoSilent(!silent)}
+          className={iconBtn}
         >
-          💡 {waitSec > 0 ? t.echo.hintInstant : t.echo.hint}
-          {used > 0 && <span className="ml-1 text-xs font-normal text-memory">({t.echo.hintCount(used)})</span>}
+          <span aria-hidden="true">{silent ? '🔕' : '🔔'}</span>
         </button>
-        <button type="button" disabled={busy} className={quick} onClick={() => ask('recap', t.echo.recap)}>
-          📓 {t.echo.recap}
+        <button type="button" aria-expanded={!mini} aria-label={mini ? t.echo.expand : t.echo.minimize} title={mini ? t.echo.expand : t.echo.minimize} onClick={() => setMini((v) => !v)} className={iconBtn}>
+          <span aria-hidden="true">{mini ? '▴' : '▾'}</span>
         </button>
-        <button type="button" disabled={busy} className={quick} onClick={() => ask('next', t.echo.next)}>
-          🧭 {t.echo.next}
+        <button type="button" aria-label={t.closePanel} title={t.closePanel} onClick={closeEcho} className={iconBtn}>
+          <span aria-hidden="true">✕</span>
         </button>
-        {canExplain && (
-          <button type="button" disabled={busy} className={`${quick} border-future/70 text-future`} onClick={() => ask('explain', t.echo.explain)}>
-            ✦ {t.echo.explain}
-          </button>
-        )}
-      </div>
+      </header>
 
-      {waitSec > 0 && (
-        <p className="mt-2 text-xs text-slate-300">
-          {t.echo.hintWaiting(waitSec)} · 🪙 {chips}
-        </p>
-      )}
-
-      <ol ref={log} aria-label={t.echo.logLabel} aria-live="polite" aria-relevant="additions" className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
-        {chat.map((e) =>
-          e.role === 'user' ? (
-            <li key={e.id} className="ml-8 rounded-xl bg-white/10 px-3 py-2 text-sm text-white">
-              <span className="sr-only">{t.echo.you} : </span>
-              {e.text}
-            </li>
-          ) : (
-            <li
-              key={e.id}
-              className={`mr-4 rounded-xl border p-3 text-sm text-white ${e.meta?.spoilerWithheld ? 'border-amber-300/60 bg-amber-300/10' : 'border-future/40 bg-future/10'}`}
-            >
-              <span className="sr-only">{t.echo.answerFrom} : </span>
-              {e.meta?.spoilerWithheld && <p className="mb-1 font-semibold text-amber-200">🔒 {t.echo.spoilerTitle}</p>}
-              <p className="leading-relaxed">{e.text}</p>
-              {e.meta && <Badges meta={e.meta} />}
-              {e.meta && <Sources sources={e.meta.sources} />}
-              {e.retry &&
-                (confirmId === e.id ? (
-                  <div role="alertdialog" aria-label={t.echo.spoilerBtn} className="mt-2 rounded-lg border border-amber-300/50 p-2">
-                    <p className="text-xs text-amber-100">{t.echo.spoilerAsk}</p>
-                    <div className="mt-2 flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setConfirmId(null)
-                          void ask(e.retry!.intent, e.retry!.question, { allowSpoilers: true, silentUser: true })
-                        }}
-                        className="rounded-full bg-amber-200 px-3 py-1 text-xs font-semibold text-night hover:bg-white"
-                      >
-                        {t.echo.spoilerYes}
-                      </button>
-                      <button type="button" autoFocus onClick={() => setConfirmId(null)} className="rounded-full border border-white/30 px-3 py-1 text-xs text-white hover:bg-white/10">
-                        {t.echo.spoilerNo}
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <button type="button" onClick={() => setConfirmId(e.id)} className="mt-2 rounded-full border border-amber-300/70 px-3 py-1 text-xs font-semibold text-amber-100 hover:bg-amber-300/10">
-                    {t.echo.spoilerBtn}
-                  </button>
-                ))}
-            </li>
-          ),
-        )}
-        {busy && (
-          <li role="status" className="mr-4 rounded-xl border border-future/30 p-3 text-sm text-slate-300">
-            {t.echo.thinking}
+      <div hidden={mini} className="flex min-h-0 flex-1 flex-col px-3 pb-3">
+        <ol ref={log} aria-label={t.echo.logLabel} aria-live="polite" aria-relevant="additions" className="mt-2 min-h-24 flex-1 space-y-2 overflow-y-auto pr-1">
+          <li className="mr-6 rounded-2xl rounded-tl-sm border border-future/40 bg-future/10 px-3 py-2 text-sm text-white">
+            <span className="sr-only">{t.echo.answerFrom} : </span>
+            {t.echo.firstLine}
           </li>
-        )}
-      </ol>
-
-      {chat.length === 0 && (
-        <div className="mt-3">
-          <p className="text-xs text-slate-300">{t.echo.tryLabel}</p>
-          <ul className="mt-1 flex flex-col gap-1.5">
-            {suggestions.map((s, i) => (
-              <li key={s}>
-                <button type="button" disabled={busy} onClick={() => ask(suggestionIntent[i], s)} className="w-full rounded-xl border border-white/20 px-3 py-2 text-left text-sm text-slate-100 hover:bg-white/10">
-                  “{s}”
-                </button>
+          {chat.map((e) =>
+            e.role === 'user' ? (
+              <li key={e.id} className="ml-8 rounded-2xl rounded-tr-sm bg-white/15 px-3 py-2 text-right text-sm text-white">
+                <span className="sr-only">{t.echo.you} : </span>
+                {e.text}
               </li>
-            ))}
-          </ul>
-        </div>
-      )}
+            ) : (
+              <Answer key={e.id} entry={e} onRetry={() => void ask(e.retry!.intent, e.retry!.question, { allowSpoilers: true, silentUser: true })} />
+            ),
+          )}
+          {busy && (
+            <li role="status" className="mr-6 rounded-2xl border border-future/30 px-3 py-2 text-sm text-slate-300">
+              {t.echo.thinking}
+            </li>
+          )}
+        </ol>
 
-      <form onSubmit={submit} className="mt-3">
-        <label htmlFor="echo-input" className="block text-xs font-semibold text-slate-200">
-          {t.echo.inputLabel}
-        </label>
-        <div className="mt-1 flex gap-2">
+        {chat.length === 0 && (
+          <div role="group" aria-label={t.echo.tryLabel} className="mt-2 flex flex-wrap gap-1.5">
+            {[t.echo.s1, t.echo.s2, t.echo.s3].map((s) => (
+              <button key={s} type="button" disabled={busy} onClick={() => ask('chat', s)} className="rounded-full border border-white/20 px-2.5 py-1 text-xs text-slate-100 hover:bg-white/10">
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div role="group" aria-label={t.echo.quickLabel} className="mt-2 flex flex-wrap gap-1.5">
+          <button type="button" disabled={busy || hintNoChips} className={chip} onClick={() => ask('hint', t.echo.hint)} title={hintTitle} aria-label={hintTitle ? `${t.echo.chipHint} (${hintTitle})` : undefined}>
+            💡 {t.echo.chipHint}
+            {waitSec > 0 && <span className="ml-1 font-normal text-memory">· 2 🪙</span>}
+          </button>
+          <button type="button" disabled={busy} className={chip} onClick={() => ask('next', t.echo.next)}>
+            🧭 {t.echo.chipNext}
+          </button>
+          <button type="button" disabled={busy} className={chip} onClick={() => ask('recap', t.echo.recap)}>
+            📓 {t.echo.chipRecap}
+          </button>
+          {canExplain && (
+            <button type="button" disabled={busy} className={`${chip} border-future/70 text-future`} onClick={() => ask('explain', t.echo.explain)}>
+              ✦ {t.echo.chipExplain}
+            </button>
+          )}
+        </div>
+
+        <form onSubmit={submit} className="mt-2 flex gap-2">
+          <label htmlFor="echo-input" className="sr-only">
+            {t.echo.inputLabel}
+          </label>
           <input
             id="echo-input"
             data-primary
@@ -260,18 +299,21 @@ export function EchoPanel() {
           <button type="submit" disabled={busy || !text.trim()} className="rounded-full bg-memory px-4 py-2 text-sm font-semibold text-night hover:bg-white disabled:opacity-40">
             {t.echo.send}
           </button>
-        </div>
-      </form>
+        </form>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs text-slate-300">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={silent} onChange={(e) => useMuseumStore.getState().setEchoSilent(e.target.checked)} />
-          {t.echo.silence}
-        </label>
-        <a href={HOW_ECHO_URL} target="_blank" rel="noopener noreferrer" className="underline hover:text-white">
-          {t.echo.how}
-        </a>
+        <p className="mt-2 text-center text-xs text-slate-300">
+          <a
+            href={HOW_ECHO_URL}
+            onClick={(e) => {
+              e.preventDefault()
+              useUiStore.setState({ howOpen: true })
+            }}
+            className="underline hover:text-white"
+          >
+            {t.echo.how}
+          </a>
+        </p>
       </div>
-    </PanelShell>
+    </aside>
   )
 }

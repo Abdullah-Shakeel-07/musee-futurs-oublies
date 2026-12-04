@@ -17,7 +17,7 @@ export function EntranceUI() {
     (s) => s.scene !== 'entrance' || s.introSeen || s.fragmentsFound.length > 0,
   )
   const [opening, setOpening] = useState(false)
-  const [name, setName] = useState(() => useMuseumStore.getState().playerName)
+  const [name, setName] = useState('') // always empty by default: empty means "Voyageur / Traveller"
   const [confirm, setConfirm] = useState(false)
   const enterBtn = useRef<HTMLButtonElement>(null)
 
@@ -65,8 +65,9 @@ export function EntranceUI() {
             type="text"
             value={name}
             maxLength={24}
-            autoComplete="given-name"
-            placeholder={t.defaultName}
+            autoComplete="off"
+            name="visitor-nickname"
+            placeholder={t.namePlaceholder}
             onChange={(e) => setName(e.target.value)}
             className="mt-1 w-full max-w-xs rounded-lg border border-white/30 bg-ink px-3 py-2 text-center text-white placeholder:text-slate-400"
           />
@@ -75,7 +76,16 @@ export function EntranceUI() {
           <EchoGlyph size={28} still />
           <span>
             {t.echo.entranceLine}{' '}
-            <a href="/echo" className="underline hover:text-white">{t.echo.how}</a>
+            <a
+              href="/echo"
+              onClick={(e) => {
+                e.preventDefault()
+                useUiStore.setState({ howOpen: true })
+              }}
+              className="underline hover:text-white"
+            >
+              {t.echo.how}
+            </a>
           </span>
         </p>
         <p aria-live="polite" className="mt-2 min-h-5 text-sm text-memory">{opening ? t.doorsOpening : ''}</p>
@@ -111,7 +121,7 @@ export function EntranceUI() {
                 <div role="alertdialog" aria-label={t.startOver} className="w-full rounded-xl border border-red-400/60 bg-red-950/50 p-3 text-left">
                   <p className="text-sm text-red-100">{t.resetAsk}</p>
                   <div className="mt-2 flex gap-2">
-                    <button type="button" onClick={resetAll} className="rounded-full bg-red-300 px-4 py-1.5 text-sm font-semibold text-night hover:bg-white">
+                    <button type="button" onClick={() => { setName(''); resetAll() }} className="rounded-full bg-red-300 px-4 py-1.5 text-sm font-semibold text-night hover:bg-white">
                       {t.resetYes}
                     </button>
                     <button type="button" autoFocus onClick={() => setConfirm(false)} className="rounded-full border border-white/30 px-4 py-1.5 text-sm text-white hover:bg-white/10">

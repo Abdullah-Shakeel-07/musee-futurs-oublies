@@ -20,7 +20,7 @@ const GAME_PANELS = ['vault', 'wall', 'salon', 'terminal']
 /** ÉCHO can open on top of a game dialog (the game keeps its state), but not on other dialogs. */
 export function canOpenEcho(): boolean {
   const u = useUiStore.getState()
-  if (u.echoOpen || u.donateOpen || u.onboardingOpen || u.settingsOpen) return false
+  if (u.echoOpen || u.howOpen || u.donateOpen || u.onboardingOpen || u.settingsOpen) return false
   return u.panel === null || GAME_PANELS.includes(u.panel)
 }
 

@@ -3,11 +3,8 @@ import { useT } from '../i18n'
 import { useMuseumStore } from '../store/useMuseumStore'
 import { isModalOpen, useUiStore } from '../store/useUiStore'
 import type { Placed } from './layout'
+import { inField } from '../lib/keys'
 import { flyToExhibit, nav } from './nav'
-
-const inField = (e: KeyboardEvent) =>
-  e.target instanceof HTMLElement &&
-  (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))
 
 /**
  * Keyboard & screen-reader access to the frames: every exhibit is a real button,

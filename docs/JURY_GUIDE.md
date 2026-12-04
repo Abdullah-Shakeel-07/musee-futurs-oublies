@@ -26,9 +26,21 @@ Quick path to the stations: open the site → *Entrer* → (stairs) → *Examine
 ## 2. CGI — All in sur l'expérience utilisateur
 - **Where:** hall → *All in sur l'expérience utilisateur*; the chip balance 🪙 is in the top bar everywhere.
 - **Casino mechanics, with a purpose:**
-  - **Memory chips** — earned by finding fragments, reconnecting exhibits, breaking bricks. Spent on an instant ÉCHO hint (2), restoring a faded exhibit (3), bets and the wheel (1). They reward engagement and learning.
+  - **Memory chips** — earned by finding fragments, reconnecting exhibits, breaking bricks. Spent on an instant ÉCHO hint (2), restoring a faded exhibit (3), bets and the wheel (1). The chip counter in the **Journey bar** has its own tooltip. They reward engagement and learning.
   - **Real or invented?** — 5 cards dealt face down, a mix of real exhibits and invented ones. Bet 1–3 chips on *Réel* / *Inventé*, with the **odds** shown (cards left by type). After each bet the answer is revealed with the **"tell"** (why it is fake) or the **source link**. 5/5 triggers the **jackpot**. It teaches critical thinking about AI-generated content — the museum's theme is "forgotten futures".
-  - **La Roue du Temps** — 1 chip; the wheel stops on a random exhibit and flies the camera there.
+  - **La Roue du Temps** — bet **1 chip**, win a clear prize. The 8 wedges carry a readable label and an icon (text is always visible, a prize list sits under the wheel):
+
+    | Prize | Wedges | Chance | Effect |
+    |---|---|---|---|
+    | ×2 chips | 2 | 12 % each | +2 chips |
+    | +3 chips | 1 | 10 % | +3 chips |
+    | Free hint | 1 | 12 % | the next ÉCHO hint is free (no 45 s wait) |
+    | Memory restored +30 % | 1 | 14 % | the most faded future exhibit gains 30 % |
+    | **JACKPOT** | 1 | 4 % | +10 chips, big celebration (confetti, fanfare) |
+    | Lost… | 2 | 18 % each | nothing; a shake and a sad sound |
+
+    Before spinning the bet (1 chip) and what can be won are shown. The result card shows the prize name, a win / lose animation, the chips counting up, and a sound that follows the sound toggle. With reduced motion everything is instant and static. **The wheel never moves the visitor by itself.**
+  - **"La roue te conseille"** (optional, after the result): a secondary button such as *"La roue te conseille : 2034, ce souvenir s'efface → Y aller"* with a one-line reason ("Il est à 12 % : le plus fragile de ton musée"). **How it picks:** a local, rule-based choice (the same kind of rules as ÉCHO's offline mode, no model call, no data leaves the browser): the future exhibit with the lowest memory (ties: not yet visited first, then earliest year). Only a click on *Y aller* goes there.
   - Finishing a round (win or lose) plays the `frag-salon` memory flash. No real money, nothing is punished (bets are free at 0 chips).
 - **AI component:** the *invented* exhibits are written by a language model (`POST /api/fakes`, `api/fakes.ts`), with a strict JSON schema, validation and a safety prompt; each fake comes with a teaching "tell". The cards show an **IA** badge when AI-generated. Without a key / on failure, 8 hand-written fakes are used ("Offline mode" badge).
 - **Extra casino references (bonus):** chips; roulette-style Wheel of Time with tick sounds; card dealing face down; odds/probability display; jackpot animation + sound at 5/5; hidden **7-7-7** easter egg (press `7` three times in the Salon: +1 chip); casino line on the **404 page** ("Rien ne va plus…"); chip and wheel sounds (Web Audio, follow the sound toggle).
@@ -52,7 +64,7 @@ Quick path to the stations: open the site → *Entrer* → (stairs) → *Examine
 - **Where:** the round device docked on the right of every screen (also on the home page); click it or press `E`. Documentation page: **`/echo` — "Comment fonctionne ÉCHO ?"** (model, data sent, AI calls per use, limits, the three test requests).
 - **Need it answers:** a visitor with partial amnesia needs help finding their way — a hint when stuck (3 levels), what they have found, where to go next, what a discovery means — without spoilers. It refuses anything outside the museum.
 - **How the AI is used (sober by design):** hints, recap, next step and explanations are **rule-based (0 AI calls)**. Only a free question the rules cannot answer calls the model (**max 1 call**), which only sees what the visitor already found. Guardrails against bypass attempts and spoilers run **in code before any model**; the model's output is checked (no unfound fragment) before display. Model: Anthropic / OpenAI-compatible / Azure OpenAI via environment variables (`api/_lib/llm.ts`).
-- **Transparency:** every answer shows a **confidence badge** (text + icon: reliable / fairly sure / "ÉCHO n'est pas sûr"), an **IA** or **Mode hors-ligne** badge, source chips that open the Journal, an out-of-scope message, and a *Je veux savoir* button (with confirmation) for withheld spoilers.
+- **Transparency:** the panel is a compact side drawer (bottom sheet on mobile) that never hides the puzzle. Each answer carries ONE small icon (colour = confidence, glyph ✦ AI / ⌁ offline) with a tooltip and an aria-label such as *"Confiance faible · mode hors-ligne"*; the words **Pas sûr / Not sure** are shown only when confidence is low. Answers are about three short sentences with *Lire la suite*; source chips open the Journal; a *Je veux savoir* button (with confirmation) handles withheld spoilers. Three example questions appear only while the chat is empty and are also listed on `/echo`. "Comment fonctionne ÉCHO ?" opens inside the museum (no reset) and stays available as the direct URL `/echo`.
 - **Security:** API keys only in server env vars (never `VITE_`); inputs validated; rate limits; hourly AI budget.
 - **Degraded mode:** no key, outage or timeout → local rule-based answers ("Mode hors-ligne"); even without the server, the browser runs the same logic.
 - **Accessibility:** keyboard (`E`), labelled input, `aria-live` answers, focus trap and return, reduced motion.

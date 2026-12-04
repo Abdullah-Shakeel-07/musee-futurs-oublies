@@ -12,7 +12,7 @@ const DATA_KEYS = [
   'language', 'readableMode', 'reducedMotion', 'memory', 'chips', 'donated', 'onboarded', 'visited',
   'restoredIds', 'timeSpent', 'celebrated', 'scene', 'vaultUnlocked', 'introSeen', 'outroSeen',
   'fragmentsFound', 'stage', 'currentActivity', 'currentPuzzleId', 'hintsUsed', 'lastDiscoveryId',
-  'playerName', 'echoGreeted', 'echoSilent',
+  'playerName', 'echoGreeted', 'echoSilent', 'seen',
 ] as const
 
 const OWNER_KEY = 'musee-last-profile'

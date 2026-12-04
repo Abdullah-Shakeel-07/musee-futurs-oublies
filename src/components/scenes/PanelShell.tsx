@@ -29,19 +29,18 @@ export function PanelShell({
   const t = useT()
   const id = useId()
   const ref = useRef<HTMLDivElement>(null)
-  // a game dialog stays mounted (its state is kept) while ÉCHO is open on top of it
+  // a game dialog stays visible (and keeps its state) while ÉCHO's drawer is open: only its keyboard trap pauses
   const suspended = useUiStore((u) => u.echoOpen) && !isEcho
   useModal(ref, onClose, initial, !suspended)
   return (
     <div
-      style={suspended ? { display: 'none' } : undefined}
       className="fixed inset-0 z-[55] flex items-end justify-center bg-black/60 sm:items-center sm:p-4"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
         ref={ref}
         role="dialog"
-        aria-modal="true"
+        aria-modal={!suspended}
         aria-labelledby={id}
         className={`max-h-[88svh] w-full ${wide ? 'max-w-3xl' : 'max-w-lg'} overflow-y-auto rounded-t-3xl border border-white/20 bg-night p-5 shadow-2xl sm:rounded-3xl`}
       >

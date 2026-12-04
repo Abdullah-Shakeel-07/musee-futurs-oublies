@@ -46,6 +46,10 @@ interface UiState {
   celebration: { id: string; n: number } | null
   // --- ÉCHO (AI companion) ---
   echoOpen: boolean
+  /** The "How does ÉCHO work?" page, shown inside the museum (so nothing resets) */
+  howOpen: boolean
+  /** Journey stations just discovered (drives the "New!" badge) */
+  journeyNew: string[]
   /** The core pulses: ÉCHO has something to say (player stuck, new discovery) */
   echoPulse: boolean
   /** One short bubble above the device */
@@ -98,7 +102,8 @@ export const isModalOpen = (s: {
   settingsOpen: boolean
   panel: PanelId | null
   echoOpen?: boolean
-}) => s.donateOpen || s.onboardingOpen || s.settingsOpen || s.panel !== null || !!s.echoOpen
+  howOpen?: boolean
+}) => s.donateOpen || s.onboardingOpen || s.settingsOpen || s.panel !== null || !!s.echoOpen || !!s.howOpen
 
 /** 3D by default — unless WebGL is missing or the visitor prefers reduced motion. */
 const initialView = (): View =>
@@ -132,6 +137,8 @@ export const useUiStore = create<UiState>()((set) => ({
   veil: null,
   celebration: null,
   echoOpen: false,
+  howOpen: false,
+  journeyNew: [],
   echoPulse: false,
   echoBubble: null,
   echoChat: [],

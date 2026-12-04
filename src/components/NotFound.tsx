@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { useMotionOff } from '../hooks/useMotionOff'
 import { useT } from '../i18n'
+import { spaLink } from '../lib/route'
 import { webglAvailable } from '../lib/webgl'
 import { useMuseumStore } from '../store/useMuseumStore'
 import type { Lang } from '../types'
@@ -54,6 +55,7 @@ export function NotFound() {
         <p className="mx-auto mt-2 max-w-md text-sm text-past">🎰 {t.nfCasino}</p>
         <a
           href="/"
+          onClick={spaLink('/')}
           className="mt-8 inline-block rounded-full bg-memory px-7 py-3 font-semibold text-night hover:bg-white"
         >
           ⏪ {t.nfBack}

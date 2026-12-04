@@ -7,12 +7,9 @@ import { useEchoDirector } from '../../lib/echoDirector'
 import { canOpenEcho, openEcho } from '../../lib/echoSignals'
 import { useMuseumStore } from '../../store/useMuseumStore'
 import { useUiStore } from '../../store/useUiStore'
+import { inField } from '../../lib/keys'
 import { EchoGlyph } from './EchoGlyph'
 
-const inField = (e: KeyboardEvent) => {
-  const el = e.target as HTMLElement | null
-  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)
-}
 
 /** The companion docked on the screen: click it (or press E) to talk. Its core pulses when it has something to say. */
 export function EchoDevice() {

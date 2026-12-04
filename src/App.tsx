@@ -34,6 +34,7 @@ import { useMotionOff } from './hooks/useMotionOff'
 import { useTimeSpent } from './hooks/useTimeSpent'
 import { useT } from './i18n'
 import { useFragmentWatcher } from './lib/fragments'
+import { useJourneyTracker } from './lib/journey'
 import { useMuseumStore } from './store/useMuseumStore'
 import { useUiStore } from './store/useUiStore'
 
@@ -121,6 +122,7 @@ function Museum() {
 
   useDeepLink()
   useFragmentWatcher()
+  useJourneyTracker()
   useTimeSpent()
 
   // Time is running out: memories fade every 30 seconds

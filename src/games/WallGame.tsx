@@ -9,7 +9,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { EXHIBITS } from '../data/exhibits'
 import { useMotionOff } from '../hooks/useMotionOff'
 import { echoWrongAnswer } from '../lib/echoSignals'
+import { inField } from '../lib/keys'
 import { useMuseumStore } from '../store/useMuseumStore'
+import { useUiStore } from '../store/useUiStore'
 import { sfx } from './sfx'
 import type { GameProps } from './types'
 
@@ -584,8 +586,13 @@ export function WallGame({ onWin, won, lang }: GameProps) {
       if (!g) return
       const tag = (e.target as HTMLElement).tagName
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-        if (tag === 'INPUT') return
-        g.keys[e.key === 'ArrowLeft' ? 'left' : 'right'] = e.type === 'keydown'
+        const side = e.key === 'ArrowLeft' ? 'left' : 'right'
+        if (e.type === 'keyup') {
+          g.keys[side] = false // always release, wherever the focus is now
+          return
+        }
+        if (inField(e) || e.ctrlKey || e.metaKey || e.altKey || useUiStore.getState().echoOpen) return
+        g.keys[side] = true
         e.preventDefault()
       } else if (e.code === 'Space' && tag !== 'BUTTON') {
         e.preventDefault()

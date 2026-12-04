@@ -1,5 +1,6 @@
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Canvas } from '@react-three/fiber'
+import { inField } from '../lib/keys'
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
 import { LoadingScreen } from '../components/LoadingScreen'
 import { EXHIBITS } from '../data/exhibits'
@@ -46,10 +47,6 @@ function Ready({ onReady }: { onReady: () => void }) {
   useEffect(onReady, [onReady])
   return null
 }
-
-const inField = (e: KeyboardEvent) =>
-  e.target instanceof HTMLElement &&
-  (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))
 
 export default function MuseumScene() {
   const t = useT()
@@ -135,9 +132,13 @@ export default function MuseumScene() {
     window.addEventListener('pointercancel', onUp)
 
     const setKey = (down: boolean) => (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase()
+      // a key released while a panel is open must still be released (else the camera keeps walking)
+      if (!down && (k === 'arrowup' || k === 'w')) nav.keys.fwd = false
+      if (!down && (k === 'arrowdown' || k === 's')) nav.keys.back = false
+      if (!down) return
       if (e.ctrlKey || e.metaKey || e.altKey || inField(e)) return
       if (locked()) return
-      const k = e.key.toLowerCase()
       if (k === 'arrowup' || k === 'w') nav.keys.fwd = down
       else if (k === 'arrowdown' || k === 's') nav.keys.back = down
       else return
@@ -192,7 +193,8 @@ export default function MuseumScene() {
             gl={{ antialias: false, powerPreference: 'high-performance' }}
             camera={{ position: [0, 2.5, 17], fov: 56, near: 0.1, far: 500 }}
             onCreated={({ gl }) =>
-              gl.domElement.addEventListener('webglcontextlost', () => setView('2d'))
+              // R3F also "loses" the context when the canvas is unmounted on purpose (e.g. a trip to /echo): only a still-attached canvas means a real loss
+              gl.domElement.addEventListener('webglcontextlost', () => gl.domElement.isConnected && setView('2d'))
             }
           >
             {/* Waits for the font and builds the whole scene before showing it */}

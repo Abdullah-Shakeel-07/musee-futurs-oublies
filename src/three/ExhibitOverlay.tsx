@@ -4,6 +4,7 @@ import { ExhibitCard } from '../components/ExhibitCard'
 import { useT } from '../i18n'
 import { useMuseumStore } from '../store/useMuseumStore'
 import { isModalOpen, useUiStore } from '../store/useUiStore'
+import { inField } from '../lib/keys'
 import { clearFocus, flyToExhibit } from './nav'
 
 /** The same ExhibitCard as the 2D view (Read, Listen, Quiz, "Born from"), over the 3D scene. */
@@ -35,6 +36,15 @@ export function ExhibitOverlay() {
       if (e.key === 'Escape') {
         e.preventDefault()
         close()
+      } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.ctrlKey && !e.metaKey && !e.altKey && !inField(e)) {
+        const all = [...EXHIBITS, ...useMuseumStore.getState().donated].sort((a, b) => a.year - b.year || a.id.localeCompare(b.id))
+        const at = all.findIndex((x) => x.id === useUiStore.getState().openId)
+        const target = all[at + (e.key === 'ArrowLeft' ? -1 : 1)]?.id
+        if (at >= 0 && target) {
+          e.preventDefault()
+          flyToExhibit(target)
+          useUiStore.getState().setOpenId(target)
+        }
       } else if (e.key === 'Tab' && dialog.current) {
         // keep Tab inside the dialog
         const items = dialog.current.querySelectorAll<HTMLElement>(

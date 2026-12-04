@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { spaLink } from '../lib/route'
 import { EchoGlyph } from './echo/EchoGlyph'
 import { useMuseumStore } from '../store/useMuseumStore'
 import type { Lang } from '../types'
@@ -143,7 +144,7 @@ const h2 = 'font-display mt-8 text-xl font-bold text-white'
 const li = 'mt-2 leading-relaxed text-slate-200'
 
 /** The "How does our copilot work?" page (/echo): model, data sent, AI calls per use, limits, test requests. */
-export function EchoAbout() {
+export function EchoAbout({ onBack }: { onBack?: () => void } = {}) {
   const { language, setLanguage } = useMuseumStore()
   const lang: Lang = language
   const t = TEXT[lang]
@@ -151,8 +152,13 @@ export function EchoAbout() {
 
   useEffect(() => {
     document.documentElement.lang = lang
+    const previous = document.title
     document.title = `${t.title} — ECHO`
-  }, [lang, t.title])
+    // opened inside the museum: give its page title back on close
+    return () => {
+      if (onBack) document.title = previous
+    }
+  }, [lang, t.title, onBack])
 
   useEffect(() => {
     const load = async (): Promise<Info | 'none'> => {
@@ -173,9 +179,15 @@ export function EchoAbout() {
         {t.skip}
       </a>
       <header className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-5 py-4">
-        <a href="/" className="rounded-full border border-white/30 px-4 py-1.5 text-sm font-semibold text-white hover:bg-white/10">
-          {t.back}
-        </a>
+        {onBack ? (
+          <button data-primary type="button" onClick={onBack} className="rounded-full border border-white/30 px-4 py-1.5 text-sm font-semibold text-white hover:bg-white/10">
+            {t.back}
+          </button>
+        ) : (
+          <a href="/" onClick={spaLink('/')} className="rounded-full border border-white/30 px-4 py-1.5 text-sm font-semibold text-white hover:bg-white/10">
+            {t.back}
+          </a>
+        )}
         <div role="group" aria-label={lang === 'fr' ? 'Langue' : 'Language'} className="flex gap-2">
           {(['fr', 'en'] as Lang[]).map((l) => (
             <button
