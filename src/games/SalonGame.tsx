@@ -6,8 +6,10 @@
  *
  * Fills the Salon station's dialog. Calls `onWin()` when a round of 5 cards is finished (win or lose) or on skip.
  */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useUiStore } from '../store/useUiStore'
 import { useMuseumStore } from '../store/useMuseumStore'
+import { sfx } from './sfx'
 import { RealOrInvented } from './salon/RealOrInvented'
 import { Wheel } from './salon/Wheel'
 import type { GameProps } from './types'
@@ -21,6 +23,7 @@ const TEXT = {
     chips: (n: number) => `${n} jeton${n > 1 ? 's' : ''} de mémoire`,
     tabs: 'Jeux du Salon',
     done: 'Déjà retrouvé. Joue encore pour gagner des jetons.',
+    jackpotEgg: '7-7-7 ! Jackpot caché : +1 jeton.',
   },
   en: {
     intro: 'In 2046 I learned that many discoveries are happy accidents. Here we play with luck… but never with money.',
@@ -30,6 +33,7 @@ const TEXT = {
     chips: (n: number) => `${n} memory chip${n > 1 ? 's' : ''}`,
     tabs: 'Salon games',
     done: 'Already found. Play again to earn chips.',
+    jackpotEgg: '7-7-7! Hidden jackpot: +1 chip.',
   },
 }
 
@@ -37,6 +41,25 @@ export function SalonGame({ onWin, won, lang }: GameProps) {
   const t = TEXT[lang]
   const chips = useMuseumStore((s) => s.chips)
   const [tab, setTab] = useState<'cards' | 'wheel'>('cards')
+
+  // Easter egg: 7-7-7 (three sevens in a row, like a slot machine) pays out once per visit
+  useEffect(() => {
+    let run = 0
+    const onKey = (e: KeyboardEvent) => {
+      run = e.key === '7' && !(e.target as HTMLElement).matches('input, textarea') ? run + 1 : 0
+      if (run === 3) {
+        run = 0
+        const m = useMuseumStore.getState()
+        if (m.done['salon:777']) return
+        m.markDone('salon:777')
+        m.earnChips(1)
+        sfx.jackpot()
+        useUiStore.getState().announce(t.jackpotEgg, true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [t.jackpotEgg])
   const tabBtn = (active: boolean) =>
     `rounded-full border px-4 py-1.5 text-sm font-semibold ${active ? 'border-past bg-past text-night' : 'border-white/40 text-white hover:bg-white/10'}`
   return (

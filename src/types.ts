@@ -30,7 +30,7 @@ export type Scene = 'entrance' | 'stairs' | 'lobby' | 'hall' | 'outro'
 export const SCENES: Scene[] = ['entrance', 'stairs', 'lobby', 'hall', 'outro']
 
 /** Dialogs opened from the 3D objects / 2D buttons (one at a time) */
-export type PanelId = 'curator' | 'vault' | 'wall' | 'salon' | 'terminal' | 'board' | 'map' | 'journal'
+export type PanelId = 'vault' | 'wall' | 'salon' | 'terminal' | 'board' | 'map' | 'journal'
 
 /** The three stages of the story (+ the closing scene) */
 export type Stage = 'awakening' | 'exploration' | 'archive' | 'outro'

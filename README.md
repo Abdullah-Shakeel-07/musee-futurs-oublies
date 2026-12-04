@@ -63,14 +63,23 @@ planet, digital, humanity).
 
 ## Story flow
 
-Entrance → Stairs → Lobby → Hall → Outro, in both the 3D museum (one persistent `<Canvas>`, scenes in `src/three/scenes/`) and the accessible 2D view (same store, same steps). The scene, vault state, missions and `introSeen`/`outroSeen` are persisted; returning visitors get **Continuer** / **Recommencer**.
+The visitor came back from 2046 with partial amnesia and rebuilds the missing connections by finding **fragments**. Three stages — *Awakening* (entrance + stairs), *Exploration* (lobby + hall), *Final Archive* — in both the 3D museum (one persistent `<Canvas>`, scenes in `src/three/scenes/`) and the accessible 2D view (same store, same steps). Progress is persisted; returning visitors get **Continuer** / **Recommencer**.
 
-- **Lobby**: the Curator hologram (scripted dialogue) and the vault (demo unlock button or visitor pass).
-- **Hall**: the gallery plus five stations (Wall of Oblivion, Salon du Hasard, Archive Terminal, Curator, Mission Board), a museum map and Tab navigation.
-- **Missions**: configured in `src/data/missions.ts`; each completion is celebrated and announced (aria-live).
-- **Outro**: the exit portal opens at memory ≥ 90% or ≥ 4 missions; the final screen has a summary, share, revisit and restart.
+- **Lobby**: the vault (demo unlock, visitor pass, or the Cyber Escape puzzle).
+- **Hall**: the gallery (*Connections*: reconnect 3 future exhibits to their past roots) and the stations, a museum map and the **Journal**.
+- **Fragments**: `frag-vault` + any 2 of `frag-gallery`, `frag-wall`, `frag-salon` open the Final Archive; `frag-terminal` is an optional secret. Texts in `src/lib/narrative.ts`.
+- **ÉCHO**: the AI companion (hints, recap, next step), reachable everywhere with `E`.
 
-The challenge games live in `src/games/` (one file per game, with its own README): Casse-site, CGI All in, curl-moi ça, Cyber Escape and Copilote Responsable.
+## Challenges inside the museum
+
+| In the museum | Challenge | Code |
+|---|---|---|
+| Le Mur de l'Oubli (brick-breaker) | Casse-site | `src/games/WallGame.tsx` |
+| Le Salon du Hasard (chips, wheel, "Real or invented?") | CGI — All in | `src/games/SalonGame.tsx`, `src/games/salon/`, `api/fakes.ts` |
+| Le Terminal des Archives (the museum as text for `curl`) | curl-moi ça | `api/curl.ts`, `src/games/TerminalGame.tsx` |
+| ÉCHO (AI companion) + page `/echo` | Copilote Responsable | `src/components/echo/`, `api/echo.ts`, `src/components/EchoAbout.tsx` |
+
+See **[docs/JURY_GUIDE.md](docs/JURY_GUIDE.md)** for the jury guide (where, how to use, mechanics, AI, bonus references, how to run). Server secrets go in environment variables — see `.env.example`.
 
 ## Accessibility
 

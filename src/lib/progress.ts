@@ -2,6 +2,7 @@ import { useActiveScene } from '../hooks/useActiveScene'
 import { useT } from '../i18n'
 import { useMuseumStore } from '../store/useMuseumStore'
 import { FRAGMENTS } from './narrative'
+import { HALL_FRAGMENTS, HALL_NEEDED, REQUIRED_FRAGMENT, archiveOpenFor, hallCount } from './storyRules'
 
 const averageOf = (memory: Record<string, number>) => {
   const values = Object.values(memory)
@@ -13,14 +14,7 @@ export function useAverageMemory(): number {
   return averageOf(useMuseumStore((s) => s.memory))
 }
 
-/** The vault fragment plus any 2 of the 3 hall fragments open the Final Archive (never everything). */
-export const REQUIRED_FRAGMENT = 'frag-vault'
-export const HALL_FRAGMENTS = ['frag-gallery', 'frag-wall', 'frag-salon']
-export const HALL_NEEDED = 2
-
-export const hallCount = (found: string[]) => HALL_FRAGMENTS.filter((id) => found.includes(id)).length
-export const archiveOpenFor = (found: string[]) =>
-  found.includes(REQUIRED_FRAGMENT) && hallCount(found) >= HALL_NEEDED
+export { HALL_FRAGMENTS, HALL_NEEDED, REQUIRED_FRAGMENT, archiveOpenFor, hallCount }
 
 /** The final door at the end of the hall (placeholder for the Final Archive scene). */
 export function isExitOpen(s = useMuseumStore.getState()): boolean {

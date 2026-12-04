@@ -5,7 +5,7 @@ import { useMuseumStore } from '../../store/useMuseumStore'
 import { useUiStore } from '../../store/useUiStore'
 import { Stage, stagePanel } from './Stage'
 
-/** Scene 3 — the lobby: talk to the Curator, examine the vault. (Also the 2D equivalent of the 3D objects.) */
+/** Scene 3 — the lobby: examine the vault. (Also the 2D equivalent of the 3D objects.) */
 export function LobbyUI() {
   const t = useT()
   const unlocked = useMuseumStore((s) => s.vaultUnlocked)

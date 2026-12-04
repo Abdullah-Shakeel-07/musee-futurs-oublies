@@ -77,6 +77,7 @@ export function startSync(): () => void {
   const pull = async () => {
     const server = await loadProgress()
     if (!server) return
+    if (server.journalRead) useMuseumStore.getState().addFragment('frag-terminal') // read in the terminal: curl …/journal
     useMuseumStore.setState((st) => {
       let changed = false
       const memory = { ...st.memory }
@@ -89,6 +90,7 @@ export function startSync(): () => void {
       return changed ? { memory } : st
     })
   }
+  void pull()
   const poll = window.setInterval(pull, PULL_MS)
 
   return () => {

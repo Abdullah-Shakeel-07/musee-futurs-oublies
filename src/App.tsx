@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { DonateButton, ExitButton, JournalButton, MapButton, TourButton } from './components/ActionButtons'
 import { EchoHost } from './components/echo/EchoHost'
+import { EchoAbout } from './components/EchoAbout'
 import { DonateModal } from './components/DonateModal'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
@@ -166,6 +167,7 @@ function App() {
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
+  if (path === '/echo' || path === '/echo/') return <EchoAbout /> // public documentation page
   return path === '/' || path === '/index.html' ? (
     <ProfileGate>
       <Museum />

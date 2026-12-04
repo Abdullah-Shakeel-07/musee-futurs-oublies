@@ -9,7 +9,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, resolve } from 'node:path'
 
 const out = resolve('node_modules/.tmp/dev-api')
-const names = ['curl', 'profiles', 'session', 'progress', 'state']
+const names = ['curl', 'profiles', 'session', 'progress', 'state', 'echo', 'fakes']
 execFileSync('npx', ['rolldown', ...names.map((n) => `api/${n}.ts`), '--format', 'esm', '--platform', 'node', '--dir', out,
   '--external', 'firebase-admin/app', '--external', 'firebase-admin/firestore'], { stdio: 'inherit' })
 const mods = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await import(pathToFileURL(resolve(out, `${n}.js`)).href)])))

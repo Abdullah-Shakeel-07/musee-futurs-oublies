@@ -9,7 +9,6 @@ import { openStation } from '../lib/scenes'
 import { useFragments } from '../lib/progress'
 import { useMuseumStore } from '../store/useMuseumStore'
 import { isModalOpen, useUiStore } from '../store/useUiStore'
-import { Curator } from './Curator'
 import { FONT_URL } from './font'
 import { glow } from './scenes/helpers'
 
@@ -216,16 +215,8 @@ function StationObject({ st, motionOff }: { st: Station; motionOff: boolean }) {
       <Casino st={st} g={g} motionOff={motionOff} />
     ) : st.id === 'terminal' ? (
       <Terminal st={st} g={g} motionOff={motionOff} />
-    ) : st.id === 'board' ? (
-      <Board st={st} g={g} />
     ) : (
-      <>
-        <mesh position={[0, 0.3, 0]}>
-          <cylinderGeometry args={[0.8, 1, 0.6, 28]} />
-          <meshLambertMaterial color={BODY} />
-        </mesh>
-        <Curator position={[0, 2.3, 0]} hovered={hover || panelOpen} motionOff={motionOff} />
-      </>
+      <Board st={st} g={g} />
     )
 
   return (
@@ -235,7 +226,7 @@ function StationObject({ st, motionOff }: { st: Station; motionOff: boolean }) {
       {/* floating label */}
       <Text
         font={FONT_URL}
-        position={[0, st.id === 'board' ? 4.15 : st.id === 'curator' ? 3.7 : 3.15, 0]}
+        position={[0, st.id === 'board' ? 4.15 : 3.15, 0]}
         fontSize={0.24}
         maxWidth={4}
         textAlign="center"

@@ -432,7 +432,14 @@ async function handle(request: Request): Promise<Response> {
 
   if (path === '/') return text(home(c))
   if (path === '/help') return text(help(c))
-  if (path === '/journal') return text(journalPage(c))
+  if (path === '/journal') {
+    if (!state.journalRead) {
+      state.journalRead = true // the website picks this up and gives the optional "frag-terminal" fragment
+      await saveState(profile, state)
+      await logEvent(profile, { type: 'journal', source: 'curl' })
+    }
+    return text(journalPage(c))
+  }
   if (path === '/memory') return text(memoryPage(c))
   if (path === '/timeline') {
     return text([...header(c, '2006 → 2046'), ...listing(c, EXHIBITS), ...footer(c).slice(1)])

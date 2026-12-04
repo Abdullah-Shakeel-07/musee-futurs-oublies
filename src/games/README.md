@@ -8,7 +8,6 @@ Everything a challenge needs lives in **this folder**. You should not have to to
 | CGI All in | `SalonGame.tsx` + `salon/` (cards, wheel, fakes API) | Salon du Hasard station | `onWin()` |
 | curl-moi ça | `TerminalGame.tsx` | Archive Terminal station (optional secret) | `onWin()` |
 | Cyber Escape | `VaultPuzzle.tsx` | Vault in the lobby | `onSolve()` |
-| Copilote Responsable | `CuratorChat.tsx` | Curator dialog | — |
 
 ## How it works
 - Each component is rendered inside a dialog (title, close button, focus trap and Esc are handled for you).

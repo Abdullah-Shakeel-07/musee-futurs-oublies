@@ -36,7 +36,7 @@ interface UiState {
   donateOpen: boolean
   onboardingOpen: boolean
   settingsOpen: boolean
-  /** Open dialog from a 3D object / 2D button (curator, vault, stations, map…) */
+  /** Open dialog from a 3D object / 2D button (vault, stations, journal, map…) */
   panel: PanelId | null
   /** The visitor has pressed Enter / Continue on the landing scene this session */
   landed: boolean

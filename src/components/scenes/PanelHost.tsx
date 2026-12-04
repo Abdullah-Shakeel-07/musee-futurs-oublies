@@ -1,6 +1,5 @@
 import { unlockVaultFlow } from '../../lib/scenes'
 import { useUiStore } from '../../store/useUiStore'
-import { CuratorPanel } from './CuratorPanel'
 import { JournalPanel } from './JournalPanel'
 import { MapPanel } from './MapPanel'
 import { SalonPanel, TerminalPanel, WallPanel } from './StationPanels'
@@ -10,8 +9,6 @@ import { VaultPanel } from './VaultPanel'
 export function PanelHost() {
   const panel = useUiStore((s) => s.panel)
   switch (panel) {
-    case 'curator':
-      return <CuratorPanel />
     case 'vault':
       return <VaultPanel onUnlock={() => unlockVaultFlow()} />
     case 'wall':

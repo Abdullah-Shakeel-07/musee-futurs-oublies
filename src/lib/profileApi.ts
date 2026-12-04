@@ -11,6 +11,8 @@ export interface ServerProgress {
   profile: ProfileId
   progress: Record<string, unknown> | null
   memory: Record<string, number>
+  /** The terminal's /journal secret was read */
+  journalRead?: boolean
 }
 
 /** null = the API is not there (plain `npm run dev`, offline): the app then works locally only. */

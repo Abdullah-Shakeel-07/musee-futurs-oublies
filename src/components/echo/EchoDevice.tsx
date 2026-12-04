@@ -23,8 +23,9 @@ export function EchoDevice() {
   const pulse = useUiStore((s) => s.echoPulse)
   const bubble = useUiStore((s) => s.echoBubble)
   const [fresh] = useState(() => !useMuseumStore.getState().echoGreeted) // first time: it wakes up
-  const visible = scene === 'lobby' || scene === 'hall'
-  useEchoDirector(visible)
+  // ÉCHO is reachable from the home page too; it only speaks on its own once the visitor is inside
+  const visible = scene === 'entrance' || scene === 'lobby' || scene === 'hall'
+  useEchoDirector(scene === 'lobby' || scene === 'hall')
 
   // the bubble disappears by itself
   useEffect(() => {

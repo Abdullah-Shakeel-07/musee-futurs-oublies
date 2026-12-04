@@ -14,7 +14,7 @@ export async function GET(request: Request): Promise<Response> {
   const profile = profileOf(request)
   if (!profile) return json({ error: 'no_profile' }, 401)
   const state = await loadState(profile)
-  return json({ profile, progress: state.progress, memory: scores(state), restores: state.restores, updatedAt: state.updatedAt })
+  return json({ profile, progress: state.progress, memory: scores(state), restores: state.restores, journalRead: !!state.journalRead, updatedAt: state.updatedAt })
 }
 
 export async function PUT(request: Request): Promise<Response> {
@@ -31,7 +31,10 @@ export async function PUT(request: Request): Promise<Response> {
   const now = Date.now()
   const before = state.progress?.fragmentsFound?.length ?? 0
   state.progress = mergeProgress(state.progress, clean.progress, reset)
-  if (reset) state.memory = {}
+  if (reset) {
+    state.memory = {}
+    state.journalRead = false
+  }
   // Memory: keep the higher of what the browser and the server know (a terminal restore must not be lost).
   for (const [id, score] of Object.entries(clean.memory)) {
     const known = reset ? 0 : memoryOf(state, id, now)

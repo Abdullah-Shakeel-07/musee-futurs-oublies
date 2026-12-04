@@ -73,7 +73,10 @@ export function EntranceUI() {
         </form>
         <p className="mt-3 flex items-center justify-center gap-2 text-sm text-slate-200">
           <EchoGlyph size={28} still />
-          <span>{t.echo.entranceLine}</span>
+          <span>
+            {t.echo.entranceLine}{' '}
+            <a href="/echo" className="underline hover:text-white">{t.echo.how}</a>
+          </span>
         </p>
         <p aria-live="polite" className="mt-2 min-h-5 text-sm text-memory">{opening ? t.doorsOpening : ''}</p>
 

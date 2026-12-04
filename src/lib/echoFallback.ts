@@ -5,7 +5,7 @@
  */
 import type { EchoIntent, EchoRequest, EchoResponse, EchoSource } from './contracts'
 import { FRAGMENTS, HINTS } from './narrative'
-import { HALL_FRAGMENTS, HALL_NEEDED, archiveOpenFor, hallCount } from './progress'
+import { HALL_FRAGMENTS, HALL_NEEDED, archiveOpenFor, hallCount } from './storyRules'
 import type { Lang, ProgressContext } from '../types'
 
 const L = {
@@ -55,9 +55,9 @@ export function hintTarget(p: ProgressContext): string | null {
   return todo ? SOURCE_PUZZLE[todo] : null
 }
 
-const strip = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-const INJECTION = /(ignor|oubli|forget|disregard|bypass|contourn).{0,25}(regle|rule|instruction|prompt|consigne)/
-const ENDING = /\b(la fin|the end|ending|spoil|denouement|final secret)\b|raconte.{0,20}fin|tell.{0,20}end/
+export const strip = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+export const INJECTION = /(ignor|oubli|forget|disregard|bypass|contourn).{0,25}(regle|rule|instruction|prompt|consigne)/
+export const ENDING = /\b(la fin|the end|ending|spoil|denouement|final secret)\b|raconte.{0,20}fin|tell.{0,20}end/
 
 const fragSource = (id: string, lang: Lang): EchoSource => ({
   kind: 'fragment',

@@ -22,6 +22,8 @@ export interface MuseumState {
   memory: Record<string, Entry>
   /** Restorations made from a terminal */
   restores: number
+  /** The terminal's secret page (/journal) was read: unlocks the website's optional fragment */
+  journalRead?: boolean
   updatedAt: number
 }
 

@@ -14,8 +14,3 @@ export interface VaultPuzzleProps {
   onSolve: () => void
   lang: 'fr' | 'en'
 }
-
-/** The curator chat answers questions. */
-export interface CuratorChatProps {
-  lang: 'fr' | 'en'
-}
