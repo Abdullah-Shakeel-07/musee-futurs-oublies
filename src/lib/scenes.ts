@@ -85,7 +85,7 @@ export function leaveMuseum() {
     burstApi.spawn(0, 2.6, -98.5, '#c4b5fd', 120)
     useUiStore.setState((s) => ({ portalPulse: s.portalPulse + 1 }))
   } else if (ui.view === '2d' || calmMotion()) {
-    goScene('outro', 'light')
+    goScene('archive', 'light')
   }
 }
 

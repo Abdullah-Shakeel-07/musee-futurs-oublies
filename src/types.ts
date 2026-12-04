@@ -26,8 +26,8 @@ export interface Exhibit {
 }
 
 /** The story: entrance → stairs → lobby → hall → outro */
-export type Scene = 'entrance' | 'stairs' | 'lobby' | 'hall' | 'outro'
-export const SCENES: Scene[] = ['entrance', 'stairs', 'lobby', 'hall', 'outro']
+export type Scene = 'entrance' | 'stairs' | 'lobby' | 'hall' | 'archive' | 'outro'
+export const SCENES: Scene[] = ['entrance', 'stairs', 'lobby', 'hall', 'archive', 'outro']
 
 /** Dialogs opened from the 3D objects / 2D buttons (one at a time) */
 export type PanelId = 'vault' | 'wall' | 'salon' | 'terminal' | 'board' | 'map' | 'journal'

@@ -104,7 +104,7 @@ interface MuseumState {
 
 /** Stage implied by a scene ('archive' is set when the final door is open, see lib/progress). */
 export const stageForScene = (scene: Scene): Stage =>
-  scene === 'entrance' || scene === 'stairs' ? 'awakening' : scene === 'outro' ? 'outro' : 'exploration'
+  scene === 'entrance' || scene === 'stairs' ? 'awakening' : scene === 'archive' ? 'archive' : scene === 'outro' ? 'outro' : 'exploration'
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' &&

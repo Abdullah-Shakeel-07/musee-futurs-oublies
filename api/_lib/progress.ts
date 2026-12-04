@@ -28,7 +28,7 @@ export interface Progress {
   donated?: unknown[]
 }
 
-const SCENES = ['entrance', 'stairs', 'lobby', 'hall', 'outro']
+const SCENES = ['entrance', 'stairs', 'lobby', 'hall', 'archive', 'outro']
 const STAGES = ['awakening', 'exploration', 'archive', 'outro']
 const ACTIVITIES = ['vault', 'gallery', 'wall', 'salon', 'terminal', 'archive']
 const ROOMS = ['health', 'space', 'planet', 'digital', 'society']

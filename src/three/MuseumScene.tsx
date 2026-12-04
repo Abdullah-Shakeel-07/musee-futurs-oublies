@@ -7,6 +7,7 @@ import { useMotionOff } from '../hooks/useMotionOff'
 import { useActiveScene } from '../hooks/useActiveScene'
 import { EntranceUI } from '../components/scenes/EntranceUI'
 import { LobbyUI } from '../components/scenes/LobbyUI'
+import { ArchiveUI } from '../components/scenes/ArchiveUI'
 import { OutroUI } from '../components/scenes/OutroUI'
 import { StairsUI } from '../components/scenes/StairsUI'
 import { useT } from '../i18n'
@@ -22,6 +23,7 @@ import { EntranceScene } from './scenes/EntranceScene'
 import { EchoLight } from './EchoLight'
 import { HallScene } from './scenes/HallScene'
 import { LobbyScene } from './scenes/LobbyScene'
+import { ArchiveScene } from './scenes/ArchiveScene'
 import { OutroScene } from './scenes/OutroScene'
 import { StairsScene } from './scenes/StairsScene'
 
@@ -199,6 +201,7 @@ export default function MuseumScene() {
               {scene === 'stairs' && <StairsScene motionOff={motionOff} />}
               {scene === 'lobby' && <LobbyScene motionOff={motionOff} />}
               {scene === 'hall' && <HallScene placed={placed} motionOff={motionOff} />}
+              {scene === 'archive' && <ArchiveScene motionOff={motionOff} />}
               {(scene === 'lobby' || scene === 'hall') && <EchoLight motionOff={motionOff} />}
               {scene === 'outro' && <OutroScene motionOff={motionOff} />}
               <Ready onReady={() => setReady(true)} />
@@ -220,6 +223,7 @@ export default function MuseumScene() {
       {scene === 'entrance' && <EntranceUI />}
       {scene === 'stairs' && <StairsUI />}
       {scene === 'lobby' && <LobbyUI />}
+      {scene === 'archive' && <ArchiveUI />}
       {scene === 'outro' && <OutroUI />}
       {scene === 'hall' && (
         <>

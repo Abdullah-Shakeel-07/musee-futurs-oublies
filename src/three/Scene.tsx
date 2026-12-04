@@ -66,7 +66,7 @@ function CameraRig({ motionOff }: { motionOff: boolean }) {
       cam.updateProjectionMatrix()
       if (nav.exitT > 2.1) {
         nav.exiting = false
-        goScene('outro', 'light')
+        goScene('archive', 'light')
       }
     } else if (station) {
       const v = stationView(station)

@@ -39,5 +39,6 @@ export function useObjective(): string {
   const found = useMuseumStore((s) => s.fragmentsFound)
   if (scene === 'lobby') return found.includes(REQUIRED_FRAGMENT) ? t.objEnterHall : t.objVault
   if (scene === 'hall') return archiveOpenFor(found) ? t.objArchive : t.objHall(Math.min(HALL_NEEDED, hallCount(found)), HALL_NEEDED)
+  if (scene === 'archive') return t.objFinal
   return ''
 }

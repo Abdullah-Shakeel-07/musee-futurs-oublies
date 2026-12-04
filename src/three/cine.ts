@@ -12,6 +12,10 @@ export const cine = {
   /** vault door opening 0 → 1 */
   vaultOpening: false,
   vaultT: 0,
+  /** final archive reveal 0 → 1 (driven by ArchiveUI): the fragments fly together, light fills the room */
+  archiveT: 0,
+  /** fragment the visitor is asked to reread (glows in the room) */
+  archiveGlow: '' as string,
   /** outro countdown 0 → 1 (driven by OutroUI) */
   outroT: 0,
 }
@@ -22,6 +26,8 @@ export function resetCine() {
   cine.stairsT = 0
   cine.vaultOpening = false
   cine.vaultT = 0
+  cine.archiveT = 0
+  cine.archiveGlow = ''
   cine.outroT = 0
 }
 

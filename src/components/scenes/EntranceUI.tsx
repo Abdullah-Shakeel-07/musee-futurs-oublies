@@ -39,7 +39,7 @@ export function EntranceUI() {
       goScene('stairs', 'light')
     }
   }
-  const resume = () => goScene(saved === 'outro' ? 'hall' : saved === 'entrance' || saved === 'stairs' ? 'lobby' : saved)
+  const resume = () => goScene(saved === 'outro' || saved === 'archive' ? 'hall' : saved === 'entrance' || saved === 'stairs' ? 'lobby' : saved)
 
   return (
     <Stage bottom>

@@ -22,6 +22,7 @@ import { TourBar } from './components/TourBar'
 import { EntranceUI } from './components/scenes/EntranceUI'
 import { LobbyUI } from './components/scenes/LobbyUI'
 import { FragmentFlash } from './components/scenes/FragmentFlash'
+import { ArchiveUI } from './components/scenes/ArchiveUI'
 import { OutroUI } from './components/scenes/OutroUI'
 import { PanelHost } from './components/scenes/PanelHost'
 import { SceneFade } from './components/scenes/SceneFade'
@@ -85,6 +86,8 @@ function Page2D() {
       return <StairsUI />
     case 'lobby':
       return <LobbyUI />
+    case 'archive':
+      return <ArchiveUI />
     case 'outro':
       return <OutroUI />
     default:

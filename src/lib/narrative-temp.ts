@@ -154,3 +154,83 @@ export const HINTS: PuzzleHints[] = [
     ],
   },
 ]
+
+/* ---------- The Final Archive (puzzle id "archive-final") ---------- */
+
+export interface ArchiveAnswer {
+  id: string
+  text: Localized
+  correct: boolean
+  /** Wrong answers only: fragments that contradict it (ÉCHO points to the first one the visitor has found) */
+  contradictedBy: string[]
+  /** ÉCHO's gentle remark when this answer is picked and is wrong */
+  echo: Localized
+}
+
+export const ARCHIVE_PUZZLE = {
+  id: 'archive-final',
+  question: { fr: 'Pourquoi suis-je revenu ?', en: 'Why did I come back?' } as Localized,
+  answers: [
+    {
+      id: 'accident',
+      text: { fr: 'Par accident : je me suis perdu dans le temps.', en: 'By accident: I got lost in time.' },
+      correct: false,
+      contradictedBy: ['frag-salon', 'frag-vault'],
+      echo: {
+        fr: 'Un accident n’aurait pas fermé une porte de l’intérieur, ni tiré la carte que tu connaissais déjà.',
+        en: 'An accident would not have locked a door from the inside, nor drawn the card you already knew.',
+      },
+    },
+    {
+      id: 'remember',
+      text: {
+        fr: 'Volontairement : pour que le monde se souvienne des futurs qu’il avait oubliés.',
+        en: 'On purpose: so that the world would remember the futures it had forgotten.',
+      },
+      correct: true,
+      contradictedBy: [],
+      echo: { fr: '', en: '' },
+    },
+    {
+      id: 'erase',
+      text: { fr: 'Pour tout effacer et repartir de zéro.', en: 'To erase everything and start from zero.' },
+      correct: false,
+      contradictedBy: ['frag-gallery', 'frag-wall', 'frag-vault'],
+      echo: {
+        fr: 'Effacer ? Rien n’apparaît de nulle part, et l’oubli était partagé : on ne l’efface pas, on s’en souvient.',
+        en: 'Erase? Nothing appears out of nowhere, and the forgetting was shared: you do not erase it, you remember it.',
+      },
+    },
+  ] as ArchiveAnswer[],
+}
+
+/** The revelation, line by line (spoilerLevel 3: shown only in the Final Archive). */
+export const REVELATION = {
+  spoilerLevel: 3 as const,
+  lines: [
+    { fr: 'Les souvenirs se rejoignent.', en: 'The memories come together.' },
+    {
+      fr: 'Tu n’es pas tombé dans le temps : tu y es entré, volontairement, en 2046.',
+      en: 'You did not fall through time: you entered it, on purpose, in 2046.',
+    },
+    {
+      fr: 'Tu as fermé le coffre toi-même, tiré la carte que tu connaissais déjà, et laissé ces messages au visiteur que tu deviendrais.',
+      en: 'You locked the vault yourself, drew the card you already knew, and left these messages for the visitor you would become.',
+    },
+    {
+      fr: 'Le futur n’était pas perdu : il était oublié. Ce qu’on oublie ensemble, on peut s’en souvenir ensemble.',
+      en: 'The future was not lost: it was forgotten. What we forget together, we can remember together.',
+    },
+    {
+      fr: 'Ce musée est ta promesse : un lieu pour rappeler au monde ses futurs oubliés.',
+      en: 'This museum is your promise: a place to remind the world of its forgotten futures.',
+    },
+  ] as Localized[],
+  /** The founding plaque; {name} = the player's name */
+  plaque: { fr: 'Fondé en 2026 par {name}', en: 'Founded in 2026 by {name}' } as Localized,
+  nameFallback: { fr: 'un visiteur venu du futur', en: 'a visitor from the future' } as Localized,
+  echo: {
+    fr: 'ÉCHO : « Bienvenue chez toi. Il est temps de les rappeler. »',
+    en: 'ECHO: “Welcome home. It is time to call them back.”',
+  } as Localized,
+}

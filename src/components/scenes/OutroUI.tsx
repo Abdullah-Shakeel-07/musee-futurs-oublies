@@ -90,6 +90,7 @@ export function OutroUI() {
             {t.outroTitle}{playerName ? `, ${playerName}` : ''}
           </h1>
           <p className="mt-3 text-base leading-relaxed text-slate-100 sm:text-lg">{t.outroText}</p>
+          {fragmentsFound.includes('frag-terminal') && <p className="mt-2 text-sm text-future italic sm:text-base">{t.outroTerminal}</p>}
 
           <h2 className="mt-5 text-xs font-semibold tracking-widest text-memory uppercase">{t.outroSummary}</h2>
           <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">

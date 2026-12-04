@@ -56,6 +56,9 @@ interface UiState {
   echoHintReadyAt: number
   /** Discovery ÉCHO already explained (hides the "Explain" button) */
   explainedId: string | null
+  /** Final Archive: fragment currently being reread (set by the 3D cards or the buttons) */
+  archiveReread: string | null
+  setArchiveReread: (id: string | null) => void
   /** Fragment to highlight when the Journal opens from an ÉCHO source chip */
   journalFocusId: string | null
   /** Exhibit that was just donated (drives the appear effect) */
@@ -132,6 +135,8 @@ export const useUiStore = create<UiState>()((set) => ({
   echoHintReadyAt: 0,
   explainedId: null,
   journalFocusId: null,
+  archiveReread: null,
+  setArchiveReread: (archiveReread) => set({ archiveReread }),
   freshId: null,
   setDonateOpen: (donateOpen) => set({ donateOpen }),
   setOnboardingOpen: (onboardingOpen) => set({ onboardingOpen }),
