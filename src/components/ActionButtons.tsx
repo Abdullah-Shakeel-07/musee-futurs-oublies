@@ -83,7 +83,7 @@ export function MapButton() {
 }
 
 /** Opens the Journal (always reachable), with the number of fragments found. */
-export function JournalButton() {
+export function JournalButton({ slim = false }: { slim?: boolean }) {
   const t = useT()
   const { count, total } = useFragments()
   const setPanel = useUiStore((s) => s.setPanel)
@@ -97,12 +97,12 @@ export function JournalButton() {
         aria-label={`${t.journalLabel} — ${t.fragProgress(count, total)}`}
         onClick={() => setPanel('journal')}
       >
-        📓 {t.journalLabel} <span aria-hidden="true">{count}/{total}</span>
+        📓 {t.journalLabel} {!slim && <span aria-hidden="true">{count}/{total}</span>}
       </button>
-      {/* memory chips: the museum's small currency */}
-      <span role="status" aria-label={t.chipsLabel(chips)} title={t.chipsLabel(chips)} className="rounded-full border border-past/50 px-2.5 py-1.5 text-sm font-semibold text-past">
+      {/* memory chips: the museum's small currency (the hotbar shows them when `slim`) */}
+      {!slim && <span role="status" aria-label={t.chipsLabel(chips)} title={t.chipsLabel(chips)} className="rounded-full border border-past/50 px-2.5 py-1.5 text-sm font-semibold text-past">
         <span aria-hidden="true">🪙 {chips}</span>
-      </span>
+      </span>}
     </>
   )
 }

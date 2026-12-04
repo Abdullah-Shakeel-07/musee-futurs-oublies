@@ -8,6 +8,7 @@ import { getStation, stationView, EXIT_Z } from '../data/stations'
 import { easeInOut } from './cine'
 import { useMuseumStore } from '../store/useMuseumStore'
 import { useUiStore } from '../store/useUiStore'
+import { FOLLOW } from './Avatar'
 import { Corridor } from './Corridor'
 import { ExhibitFrame } from './ExhibitFrame'
 import {
@@ -83,9 +84,10 @@ function CameraRig({ motionOff }: { motionOff: boolean }) {
         else target.y -= 1.0
       }
     } else {
-      wantPos.set(0, 1.6, nav.z)
+      // third person: the camera follows the walking visitor from behind and above
+      wantPos.set(0, FOLLOW.height, nav.z + FOLLOW.back)
       const sway = motionOff ? 0 : 1
-      target.set(pointer.x * 1.6 * sway, 1.55 + pointer.y * 0.5 * sway, nav.z - 8)
+      target.set(pointer.x * 1.6 * sway, 2.1 + pointer.y * 0.5 * sway, nav.z - FOLLOW.lookAhead)
     }
     camera.position.lerp(wantPos, kk)
     nav.settled = camera.position.distanceTo(wantPos) < 0.15 && Math.abs(nav.targetZ - nav.z) < 0.2

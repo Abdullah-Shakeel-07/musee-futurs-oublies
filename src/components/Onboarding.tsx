@@ -1,14 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { useEffect, useRef } from 'react'
 import { useModal } from '../hooks/useModal'
 import { useActiveScene } from '../hooks/useActiveScene'
-import { useMotionOff } from '../hooks/useMotionOff'
 import { useT } from '../i18n'
 import { initialDeepLink } from '../lib/deeplink'
 import { useMuseumStore } from '../store/useMuseumStore'
 import { useUiStore } from '../store/useUiStore'
-
-const ICONS = ['🕰️', '🧭', '💭']
 
 /** Opens by itself once (after the intro in 3D), and again from the "?" button. */
 export function Onboarding() {
@@ -28,10 +24,8 @@ export function Onboarding() {
 
 function Slides() {
   const t = useT()
-  const off = useMotionOff()
   const setOnboarded = useMuseumStore((s) => s.setOnboarded)
   const setOpen = useUiStore((s) => s.setOnboardingOpen)
-  const [step, setStep] = useState(0)
   const dialog = useRef<HTMLDivElement>(null)
 
   const finish = () => {
@@ -40,79 +34,33 @@ function Slides() {
   }
   useModal(dialog, finish, '[data-primary]')
 
-  const slides = [
-    { title: t.ob1Title, text: t.ob1Text },
-    { title: t.ob2Title, text: t.ob2Text },
-    { title: t.ob3Title, text: t.ob3Text },
-  ]
-  const last = step === slides.length - 1
-  const s = slides[step]
-
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4">
-      <div
-        ref={dialog}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="ob-title"
-        className="w-full max-w-md rounded-3xl border border-white/20 bg-night p-6 text-center shadow-2xl"
-      >
-        <p className="text-xs font-semibold tracking-widest text-memory uppercase">
-          {t.obStep(step + 1, slides.length)}
-        </p>
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={step}
-            initial={off ? false : { opacity: 0, x: 24 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={off ? { opacity: 0 } : { opacity: 0, x: -24 }}
-            transition={{ duration: 0.2 }}
-            className="min-h-64"
-          >
-            <p aria-hidden="true" className="mt-5 text-6xl">
-              {ICONS[step]}
-            </p>
-            <h2 id="ob-title" className="mt-4 text-xl font-bold text-white sm:text-2xl">
-              {s.title}
-            </h2>
-            <p className="mt-3 leading-relaxed text-slate-200">{s.text}</p>
-          </motion.div>
-        </AnimatePresence>
-
-        <div aria-hidden="true" className="mt-2 flex justify-center gap-2">
-          {slides.map((_, i) => (
-            <span key={i} className={`h-2 w-2 rounded-full ${i === step ? 'bg-memory' : 'bg-white/25'}`} />
+    <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/80 p-4">
+      <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="ob-title" className="mc-panel w-full max-w-lg p-5 sm:p-6">
+        <h2 id="ob-title" className="font-pixel text-center text-sm text-memory sm:text-base">
+          {t.howTitle}
+        </h2>
+        <ul className="mt-4 flex flex-col gap-2.5">
+          {t.howRows.map((row) => (
+            <li key={row.title} className="flex gap-3 border-2 border-black/60 bg-black/25 p-3">
+              <span aria-hidden="true" className="mc-slot h-11 w-11 shrink-0 text-2xl">
+                {row.icon}
+              </span>
+              <div className="min-w-0">
+                <h3 className="font-semibold text-future">{row.title}</h3>
+                <p className="mt-0.5 text-sm leading-snug text-slate-100">{row.text}</p>
+              </div>
+            </li>
           ))}
-        </div>
-
-        <div className="mt-6 flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={finish}
-            className="rounded-full px-3 py-2 text-sm text-slate-300 underline hover:text-white"
-          >
-            {t.obSkip}
-          </button>
-          <div className="flex gap-2">
-            {step > 0 && (
-              <button
-                type="button"
-                onClick={() => setStep(step - 1)}
-                className="rounded-full border border-white/30 px-5 py-2 text-sm font-medium text-white hover:bg-white/10"
-              >
-                {t.obBack}
-              </button>
-            )}
-            <button
-              type="button"
-              data-primary
-              onClick={() => (last ? finish() : setStep(step + 1))}
-              className="rounded-full bg-memory px-5 py-2 text-sm font-semibold text-night hover:bg-white"
-            >
-              {last ? t.obStart : t.obNext}
-            </button>
-          </div>
-        </div>
+        </ul>
+        <button
+          type="button"
+          data-primary
+          onClick={finish}
+          className="font-pixel mt-5 w-full rounded-full border-2 border-black bg-memory px-5 py-3 text-xs text-night shadow-[inset_-3px_-3px_0_rgba(0,0,0,0.25),inset_3px_3px_0_rgba(255,255,255,0.5)] hover:bg-white"
+        >
+          {t.howStart} ▶
+        </button>
       </div>
     </div>
   )

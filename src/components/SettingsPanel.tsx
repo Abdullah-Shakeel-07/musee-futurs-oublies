@@ -93,8 +93,8 @@ function Panel() {
           </button>
         </div>
 
-        {/* On small screens the top bar is collapsed into this menu */}
-        <div className="md:hidden">
+        {/* Everything that used to crowd the top bar: search, tour, map, offer, exit */}
+        <div>
           <h3 className={h}>{t.searchLabel}</h3>
           <SearchBox onPick={close} />
           <div className="mt-3 flex flex-wrap gap-2" data-close-on-click>

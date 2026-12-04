@@ -1,30 +1,15 @@
 import { useEffect, useState } from 'react'
-import { MemoryMeter } from '../components/MemoryMeter'
-import { RoomFilters } from '../components/RoomFilters'
-import {
-  DonateButton,
-  ExitButton,
-  HelpButton,
-  MapButton,
-  JournalButton,
-  SettingsButton,
-  SoundButton,
-  TourButton,
-} from '../components/ActionButtons'
-import { Toggle } from '../components/Header'
+import { Hotbar } from '../components/Hotbar'
+import { ExitButton, HelpButton, JournalButton, SettingsButton } from '../components/ActionButtons'
 import { ObjectiveLine } from '../components/ObjectiveLine'
-import { SearchBox } from '../components/SearchBox'
 import { useT } from '../i18n'
-import { useMuseumStore } from '../store/useMuseumStore'
 import { useUiStore } from '../store/useUiStore'
-import type { Lang } from '../types'
 import type { Placed } from './layout'
 import { Minimap } from './Minimap'
 
 /** Minimal HTML interface layered over the canvas. On phones it collapses into ⚙ (settings = menu). */
 export function Hud({ placed }: { placed: Placed[] }) {
   const t = useT()
-  const { language, setLanguage } = useMuseumStore()
   const introDone = useUiStore((s) => s.introDone)
   const openId = useUiStore((s) => s.openId)
   const touring = useUiStore((s) => s.tourActive)
@@ -39,56 +24,31 @@ export function Hud({ placed }: { placed: Placed[] }) {
 
   return (
     <div className="pointer-events-none absolute inset-0 z-10 flex flex-col">
+      {/* One slim bar: the rest (search, language, sound, tour, map…) lives in the menu */}
       <div className="pointer-events-auto bg-gradient-to-b from-night/90 to-transparent px-3 pt-3 pb-2 sm:px-5">
         <div className="flex items-center gap-2">
-          <h1 className="min-w-0 flex-1 truncate text-sm font-bold text-white sm:text-base md:flex-none lg:text-lg">
-            {t.title}
-          </h1>
-          <div className="hidden min-w-0 flex-1 md:block md:max-w-sm md:mx-auto">
-            {introDone && <SearchBox />}
-          </div>
+          <h1 className="font-pixel min-w-0 flex-1 truncate text-[10px] text-white sm:text-xs">{t.title}</h1>
           <div className="flex shrink-0 items-center gap-2">
-            <div role="group" aria-label={t.language} className="hidden gap-2 sm:flex">
-              {(['fr', 'en'] as Lang[]).map((l) => (
-                <Toggle key={l} pressed={language === l} onClick={() => setLanguage(l)}>
-                  <span lang={l}>{l.toUpperCase()}</span>
-                </Toggle>
-              ))}
-            </div>
+            <JournalButton slim />
             <button
               type="button"
               onClick={() => setView('2d')}
               aria-label={t.view2d}
+              title={t.view2d}
               className="rounded-full bg-past px-3 py-1.5 text-sm font-semibold text-night hover:bg-white"
             >
-              <span className="md:hidden" aria-hidden="true">2D</span>
-              <span className="hidden md:inline">{t.view2d}</span>
+              2D
             </button>
-            <JournalButton />
-            <SoundButton />
             <HelpButton />
             <SettingsButton />
           </div>
         </div>
       </div>
 
-      <div className="pointer-events-auto flex justify-center px-3 pb-1">
-        <ObjectiveLine />
-      </div>
-      <div className="pointer-events-auto">
-        <MemoryMeter compact />
-      </div>
-      <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-x-2 pr-3 sm:pr-5">
-        <div className="min-w-0 max-w-full">
-          <RoomFilters compact />
-        </div>
-        {introDone && (
-          <div className="hidden gap-2 pb-1 md:flex">
-            <TourButton />
-            <DonateButton />
-            <MapButton />
-          </div>
-        )}
+      {/* The goal at a glance: memory slots + the one thing to do now */}
+      <div className="pointer-events-none flex flex-wrap items-center justify-center gap-2 px-3 pb-1">
+        <Hotbar />
+        <ObjectiveLine compact className="pointer-events-auto" />
       </div>
 
       <div className="flex-1" />

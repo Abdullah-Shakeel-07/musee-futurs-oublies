@@ -74,7 +74,7 @@ export function EchoDevice() {
         initial={fresh && !off ? { scale: 0.3, opacity: 0, rotate: -90 } : false}
         animate={{ scale: 1, opacity: 1, rotate: 0 }}
         transition={{ duration: 0.9, type: 'spring' }}
-        className="grid place-items-center rounded-full bg-night/70 p-1 shadow-[0_0_24px_rgba(125,211,252,0.4)] hover:shadow-[0_0_32px_rgba(125,211,252,0.8)]"
+        className="keep-round grid place-items-center rounded-full bg-night/70 p-1 shadow-[0_0_24px_rgba(125,211,252,0.4)] hover:shadow-[0_0_32px_rgba(125,211,252,0.8)]"
       >
         <EchoGlyph pulse={pulse} still={off} />
       </motion.button>

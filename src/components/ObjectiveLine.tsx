@@ -5,7 +5,7 @@ import { useObjective } from '../lib/progress'
 import { useMuseumStore } from '../store/useMuseumStore'
 
 /** One sentence that always says what to do next, plus the Connections counter in the hall. */
-export function ObjectiveLine({ className = '' }: { className?: string }) {
+export function ObjectiveLine({ className = '', compact = false }: { className?: string; compact?: boolean }) {
   const t = useT()
   const text = useObjective()
   const scene = useActiveScene()
@@ -19,7 +19,7 @@ export function ObjectiveLine({ className = '' }: { className?: string }) {
         <span className="font-semibold text-future">{t.objectiveLabel} : </span>
         {text}
       </p>
-      {scene === 'hall' && (
+      {scene === 'hall' && !compact && (
         <p className={`${pill} ${done ? 'border-emerald-400/60' : 'border-memory/40'}`}>
           <span aria-hidden="true">🔗 </span>
           {done ? t.connectionsDone : t.connectionsLabel(Math.min(connections, CONNECTIONS_NEEDED), CONNECTIONS_NEEDED)}

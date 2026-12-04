@@ -6,7 +6,8 @@ import { useMuseumStore } from '../../store/useMuseumStore'
 import { useUiStore } from '../../store/useUiStore'
 import { SCENES, type Lang } from '../../types'
 import { useFragments } from '../../lib/progress'
-import { JournalButton, SettingsButton, SoundButton } from '../ActionButtons'
+import { HelpButton, JournalButton, SettingsButton } from '../ActionButtons'
+import { Hotbar } from '../Hotbar'
 import { ObjectiveLine } from '../ObjectiveLine'
 import { Toggle } from '../Header'
 
@@ -21,17 +22,7 @@ export function VisitProgress() {
       <span className="sr-only">
         {t.stepOf(idx + 1, SCENES.length)} — {t.sceneNames[scene]} — {t.fragmentsCount(count, total)}
       </span>
-      <span aria-hidden="true" className="flex items-center gap-1.5">
-        {SCENES.map((s, i) => (
-          <span key={s} className={`h-2 rounded-full ${i === idx ? 'w-5 bg-memory' : i < idx ? 'w-2 bg-future' : 'w-2 bg-white/25'}`} />
-        ))}
-      </span>
-      <span aria-hidden="true" className="hidden sm:inline">
-        {t.sceneNames[scene]}
-      </span>
-      <span aria-hidden="true" className="hidden md:inline">
-        · {t.fragmentsCount(count, total)}
-      </span>
+      <Hotbar />
     </div>
   )
 }
@@ -44,7 +35,7 @@ export function SceneChrome() {
   const { language, setLanguage } = useMuseumStore()
   return (
     <div className="pointer-events-auto flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3 sm:px-5">
-      <p className="font-display min-w-0 flex-1 truncate text-sm font-bold text-white sm:text-base">{t.title}</p>
+      <p className="font-pixel min-w-0 flex-1 truncate text-[10px] text-white sm:text-xs">{t.title}</p>
       <VisitProgress />
       <div className="flex shrink-0 items-center gap-2">
         <div role="group" aria-label={t.language} className="hidden gap-2 sm:flex">
@@ -54,8 +45,7 @@ export function SceneChrome() {
             </Toggle>
           ))}
         </div>
-        <JournalButton />
-        <SoundButton />
+        <JournalButton slim />
         {view === '3d' ? (
           <button
             type="button"
@@ -77,6 +67,7 @@ export function SceneChrome() {
             </button>
           )
         )}
+        <HelpButton />
         <SettingsButton />
       </div>
     </div>
@@ -117,4 +108,4 @@ export function Stage({ children, bottom = false }: { children: ReactNode; botto
 }
 
 export const stagePanel =
-  'pointer-events-auto w-full max-w-lg rounded-3xl border border-white/20 bg-night/85 p-5 text-center shadow-2xl backdrop-blur sm:p-7'
+  'mc-panel pointer-events-auto w-full max-w-lg bg-night/90 p-5 text-center sm:p-7'

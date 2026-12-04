@@ -8,6 +8,7 @@ import { leaveMuseum } from '../../lib/scenes'
 import { useExitOpen } from '../../lib/progress'
 import { useT } from '../../i18n'
 import { useUiStore } from '../../store/useUiStore'
+import { Avatar, FOLLOW } from '../Avatar'
 import { Dust } from '../Particles'
 import { type Placed } from '../layout'
 import { flyToExhibit, nav, resetNav } from '../nav'
@@ -123,8 +124,8 @@ export function HallScene({ placed, motionOff }: { placed: Placed[]; motionOff: 
     const cam = camera as THREE.PerspectiveCamera
     cam.fov = 60
     cam.updateProjectionMatrix()
-    camera.position.set(0, 1.6, nav.z)
-    camera.lookAt(0, 1.6, nav.z - 8)
+    camera.position.set(0, FOLLOW.height, nav.z + FOLLOW.back)
+    camera.lookAt(0, 1.5, nav.z - FOLLOW.lookAhead)
     useUiStore.setState({ introDone: true, openId: null, focusedId: null, currentYear: 2006 })
     return () => {
       useUiStore.setState({ introDone: false })
@@ -141,6 +142,7 @@ export function HallScene({ placed, motionOff }: { placed: Placed[]; motionOff: 
       <Scene placed={placed} motionOff={motionOff} />
       <Plaza />
       <Stations motionOff={motionOff} />
+      <Avatar motionOff={motionOff} />
       <ExitPortal motionOff={motionOff} />
       <Dust count={90} zFrom={8} zTo={36} width={22} height={7} color="#9fdcff" motionOff={motionOff} />
       <DeepLinkOpen />

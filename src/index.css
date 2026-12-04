@@ -8,6 +8,49 @@
   --color-past: #f5c26b;
   --color-future: #7dd3fc;
   --color-memory: #c4b5fd;
+  --font-pixel: "Press Start 2P", "Orbitron", monospace;
+  /* Blocky look: square-ish corners everywhere (circles stay circles, see below) */
+  --radius-md: 0.2rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.3rem;
+  --radius-2xl: 0.3rem;
+  --radius-3xl: 0.35rem;
+}
+
+/* Pills and buttons become little blocks; tiny dots and round icons keep their shape */
+button.rounded-full:not(.keep-round),
+a.rounded-full,
+p.rounded-full {
+  border-radius: 0.3rem;
+}
+
+.font-pixel {
+  font-family: var(--font-pixel);
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+
+/* Stone-like panel with a bevel, like an in-game menu */
+.mc-panel {
+  background: #1a1c33;
+  border: 3px solid #05060f;
+  border-radius: 0.3rem;
+  box-shadow:
+    inset 3px 3px 0 rgba(255, 255, 255, 0.14),
+    inset -3px -3px 0 rgba(0, 0, 0, 0.45),
+    0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+/* A hotbar slot */
+.mc-slot {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  background: #0d0f20;
+  border: 2px solid #05060f;
+  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.6), inset -2px -2px 0 rgba(255, 255, 255, 0.12);
+  font-size: 1rem;
 }
 
 html {
