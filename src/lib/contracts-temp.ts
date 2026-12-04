@@ -3,7 +3,7 @@
  * The real file is `src/shared/contracts.ts`; same shapes, so switching is a one-line change
  * in `src/lib/contracts.ts`.
  */
-import type { Lang, ProgressContext, Room } from '../types'
+import type { Lang, ProgressContext, Room } from '../types.js'
 
 export type EchoIntent = 'hint' | 'recap' | 'next' | 'explain' | 'chat'
 export type EchoConfidence = 'high' | 'medium' | 'low'

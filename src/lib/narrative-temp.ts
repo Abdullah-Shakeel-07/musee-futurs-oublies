@@ -3,7 +3,7 @@
  * The real file is `src/shared/narrative.ts` (written on another branch). Same shape, so
  * switching is a one-line change in `src/lib/narrative.ts`.
  */
-import type { Localized } from '../types'
+import type { Localized } from '../types.js'
 
 export type FragmentStage = 'awakening' | 'exploration' | 'archive'
 

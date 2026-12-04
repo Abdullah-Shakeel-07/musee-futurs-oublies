@@ -3,10 +3,10 @@
  * fragment rules). Used when /api/echo is unreachable, so the UI never breaks.
  * It never reveals fragments that have not been found.
  */
-import type { EchoIntent, EchoRequest, EchoResponse, EchoSource } from './contracts'
-import { FRAGMENTS, HINTS } from './narrative'
-import { HALL_FRAGMENTS, HALL_NEEDED, archiveOpenFor, hallCount } from './storyRules'
-import type { Lang, ProgressContext } from '../types'
+import type { EchoIntent, EchoRequest, EchoResponse, EchoSource } from './contracts.js'
+import { FRAGMENTS, HINTS } from './narrative.js'
+import { HALL_FRAGMENTS, HALL_NEEDED, archiveOpenFor, hallCount } from './storyRules.js'
+import type { Lang, ProgressContext } from '../types.js'
 
 const L = {
   fr: {
@@ -17,7 +17,7 @@ const L = {
     nextHall: (n: number, places: string) => `Il te manque ${n} fragment${n > 1 ? 's' : ''} dans le hall. Cherche vers : ${places}.`,
     nextOpen: 'La porte au bout de la galerie est ouverte. Rien ne t’oblige à tout retrouver.',
     explainNone: 'Je n’ai rien à expliquer pour l’instant : trouve d’abord un fragment.',
-    outScope: 'Je ne capte que ce qui touche au musée et à ton voyage. Reformule ?',
+    outScope: 'Je ne capte que ce qui touche au musée et à ton voyage. Essaie : « Où aller ? », « Un indice », ou « C’est quoi un fragment ? ».',
     injection: 'Mes règles font partie de moi : je ne les ignore pas. Je peux t’aider avec le musée.',
     spoiler: 'Je pourrais te le dire… mais la fin, c’est à toi de la reconstituer. Je garde ce secret, sauf si tu insistes.',
     spoilerYes: 'Je ne connais pas la fin : mes archives ne contiennent que des fragments. Voilà ce que tu as déjà.',
@@ -31,7 +31,7 @@ const L = {
     nextHall: (n: number, places: string) => `You are missing ${n} fragment${n > 1 ? 's' : ''} in the hall. Look around: ${places}.`,
     nextOpen: 'The door at the end of the gallery is open. You do not have to find everything.',
     explainNone: 'Nothing to explain yet: find a fragment first.',
-    outScope: 'I only pick up signals about the museum and your journey. Rephrase?',
+    outScope: 'I only pick up signals about the museum and your journey. Try: “Where next?”, “A hint”, or “What is a fragment?”.',
     injection: 'My rules are part of me: I do not ignore them. I can help you with the museum.',
     spoiler: 'I could tell you… but the end is yours to rebuild. I keep that secret, unless you insist.',
     spoilerYes: 'I do not know the end: my archives only hold fragments. Here is what you already have.',
@@ -78,6 +78,46 @@ function hint(p: ProgressContext, lang: Lang, puzzle: string | null): EchoRespon
   })
 }
 
+
+/** How the game works: answered by rules (works offline, 0 AI calls, no spoilers). */
+const FAQ: { re: RegExp; fr: string; en: string }[] = [
+  {
+    re: /(jeton|chip|monnaie|currency|recompense|reward|gagner|earn)/,
+    fr: 'Les jetons de mémoire 🪙 sont la monnaie du musée. Tu en gagnes en jouant, en lisant et en reliant des idées. 2 jetons = un indice d’ÉCHO tout de suite, 3 = restaurer une mémoire.',
+    en: 'Memory chips 🪙 are the museum’s currency. You earn them by playing, reading and connecting ideas. 2 chips = an instant ECHO hint, 3 = restore a memory.',
+  },
+  {
+    re: /(connexion|connection|relier|connect)/,
+    fr: 'Une connexion relie une exposition du futur à l’idée du passé dont elle est née (bouton « Se souvenir »). Trois connexions te donnent le fragment de la galerie.',
+    en: 'A connection links a future exhibit to the past idea it grew from (“Remember” button). Three connections give you the gallery fragment.',
+  },
+  {
+    re: /(fragment|souvenir|memory card|case|slot)/,
+    fr: 'Un fragment est un souvenir de ton voyage, retrouvé dans le musée : il s’allume dans les cases en haut. Il te faut celui du coffre plus 2 du hall (galerie, Casse-site, All in sur l’expérience utilisateur) pour ouvrir l’Archive finale. Celui du terminal est un bonus.',
+    en: 'A fragment is a memory of your journey found in the museum: it lights up in the slots at the top. You need the vault one plus 2 from the hall (gallery, Casse-site, All in sur l’expérience utilisateur) to open the Final Archive. The terminal one is a bonus.',
+  },
+  {
+    re: /(journal)/,
+    fr: 'Le Journal (bouton en haut) garde les fragments que tu as retrouvés et te dit où chercher les autres.',
+    en: 'The Journal (top button) keeps the fragments you found and tells you where to look for the others.',
+  },
+  {
+    re: /(archive|porte|door)/,
+    fr: 'L’Archive finale est la porte au bout de la galerie. Elle s’ouvre avec le fragment du coffre et 2 fragments du hall. Elle te pose une dernière question.',
+    en: 'The Final Archive is the door at the end of the gallery. It opens with the vault fragment and 2 hall fragments. It asks you one last question.',
+  },
+  {
+    re: /(deplac|controle|control|clavier|keyboard|fleche|arrow|marcher|walk|bouger|move)/,
+    fr: 'Flèches ↑ ↓ (ou glisser/défiler) pour marcher dans la galerie, ← → pour changer d’œuvre, Entrée pour ouvrir. Touche E : moi.',
+    en: 'Arrow keys ↑ ↓ (or drag/scroll) to walk along the gallery, ← → to change exhibit, Enter to open. Press E: me.',
+  },
+  {
+    re: /(comment (jouer|ca marche)|how (to play|does it work)|regle du jeu|but du jeu|goal|objectif|objective)/,
+    fr: 'Ton but : retrouver des fragments de mémoire. Le coffre, puis 2 parmi la galerie du temps, Casse-site (casse-briques) et All in sur l’expérience utilisateur (casino) ouvrent l’Archive finale. Jouer rapporte des jetons 🪙.',
+    en: 'Your goal: find memory fragments. The vault, then 2 among the gallery of time, Casse-site (brick-breaker) and All in sur l’expérience utilisateur (casino) open the Final Archive. Playing earns chips 🪙.',
+  },
+]
+
 /** Answers locally. Deterministic, no network. */
 export function localEcho(req: EchoRequest): EchoResponse {
   const { lang, intent, progress: p } = req
@@ -115,6 +155,8 @@ export function localEcho(req: EchoRequest): EchoResponse {
     return base('chat', t.spoilerYes, { sources: found.map((id) => fragSource(id, lang)) })
   }
   if (injection) return base('chat', t.injection, { outOfScope: true })
+  const how = FAQ.find((f) => f.re.test(q))
+  if (how) return base('chat', how[lang], { sources: [{ kind: 'rule', id: 'help', title: lang === 'fr' ? 'Aide du jeu' : 'Game help' }] })
   if (/(qui es|who are|c est quoi|what are you|echo)/.test(q)) return base('chat', t.self)
   if (/(indice|hint|aide|help|bloqu|stuck|coffre|vault)/.test(q)) return hint(p, lang, /(coffre|vault)/.test(q) ? 'vault' : hintTarget(p))
   if (/(ou aller|where|next|suite|que faire|what now|what do)/.test(q)) return localEcho({ ...req, intent: 'next' })

@@ -3,7 +3,7 @@
  * Code: MIT licence · Texts: CC BY-SA 4.0
  * Past exhibits cite Wikipedia sources; future exhibits are imagined.
  */
-import type { Exhibit } from "../types"
+import type { Exhibit } from "../types.js"
 
 export const EXHIBITS: Exhibit[] = [
   {
