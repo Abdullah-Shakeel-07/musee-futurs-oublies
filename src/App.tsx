@@ -28,6 +28,7 @@ import { StationList } from './components/scenes/StationList'
 import { useActiveScene } from './hooks/useActiveScene'
 import { useDeepLink } from './hooks/useDeepLink'
 import { useMotionOff } from './hooks/useMotionOff'
+import { useTerminalSync } from './hooks/useTerminalSync'
 import { useTimeSpent } from './hooks/useTimeSpent'
 import { useT } from './i18n'
 import { useFragmentWatcher } from './lib/fragments'
@@ -117,6 +118,7 @@ function Museum() {
   useDeepLink()
   useFragmentWatcher()
   useTimeSpent()
+  useTerminalSync()
 
   // Time is running out: memories fade every 30 seconds
   useEffect(() => {
