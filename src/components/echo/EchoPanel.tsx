@@ -52,7 +52,7 @@ function StatusIcon({ meta }: { meta: EchoResponse }) {
       >
         <span aria-hidden="true">{meta.aiUsed ? '✦' : '⌁'}</span>
       </button>
-      {meta.confidence === 'low' && <span className="text-xs font-semibold text-rose-200">{t.echo.notSure}</span>}
+      {meta.confidence === 'low' && !meta.outOfScope && <span className="text-xs font-semibold text-rose-200">{t.echo.notSure}</span>}
       {meta.hintLevel && <span className="text-xs text-memory">💡 {t.echo.hintCount(meta.hintLevel)}</span>}
       {show && <span className="text-xs text-slate-300">{label}</span>}
     </span>
@@ -61,7 +61,8 @@ function StatusIcon({ meta }: { meta: EchoResponse }) {
 
 function Sources({ sources }: { sources: EchoSource[] }) {
   const t = useT()
-  const fragments = sources.filter((s) => s.kind === 'fragment')
+  const found = useMuseumStore((s) => s.fragmentsFound)
+  const fragments = sources.filter((s) => s.kind === 'fragment' && found.includes(s.id)) // display guard: found fragments only
   if (!fragments.length) return null
   const open = (id: string) => {
     closeEcho()
@@ -83,7 +84,8 @@ function Answer({ entry, onRetry }: { entry: EchoEntry; onRetry: () => void }) {
   const t = useT()
   const [open, setOpen] = useState(false)
   const [confirm, setConfirm] = useState(false)
-  const { head, more } = shorten(entry.text)
+  const refusal = !!entry.meta?.outOfScope
+  const { head, more } = refusal ? { head: entry.text, more: false } : shorten(entry.text) // a refusal stays one short sentence
   const withheld = !!entry.meta?.spoilerWithheld
   return (
     <li className={`mr-6 rounded-2xl rounded-tl-sm border px-3 py-2 text-sm text-white ${withheld ? 'border-amber-300/60 bg-amber-300/10' : 'border-future/40 bg-future/10'}`}>

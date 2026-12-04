@@ -159,8 +159,39 @@ function yearAnswer(q: string, lang: Lang): EchoResponse | null {
   )
 }
 
+const FR_WORDS = /\b(le|la|les|des|une?|est|sont|pourquoi|comment|quoi|que|qui|je|tu|moi|mon|ton|et|ou|dans|pour|avec|sur|pas|ce|cette|du|au|aux|futur|fin|donne|dis|parle|explique|ou|quel|quelle)\b/g
+const EN_WORDS = /\b(the|is|are|why|how|what|who|and|or|in|for|with|on|not|this|that|of|to|my|your|me|tell|give|about|where|fading|future|does|do)\b/g
+
+/** Language of the visitor's message (accents and common words); the UI language when it is unclear. */
+export function detectLang(text: string, fallback: Lang): Lang {
+  const low = text.toLowerCase()
+  const fr = (low.match(/[éèêëàâùûçôîïœ]/g)?.length ?? 0) * 2 + (strip(low).match(FR_WORDS)?.length ?? 0)
+  const en = strip(low).match(EN_WORDS)?.length ?? 0
+  if (fr === en) return fallback
+  return fr > en ? 'fr' : 'en'
+}
+
+/** A free question is answered in the language it was written in. */
+export function withMessageLang(req: EchoRequest): EchoRequest {
+  if (req.intent !== 'chat') return req
+  const q = [...req.messages].reverse().find((m) => m.role === 'user')?.content ?? ''
+  const lang = detectLang(q, req.lang)
+  return lang === req.lang ? req : { ...req, lang }
+}
+
+/** Only fragments the visitor has found may appear as a source (exhibits and rules are public). */
+export function scrubSources(res: EchoResponse, found: string[]): EchoResponse {
+  const sources = res.sources.filter((s) => s.kind !== 'fragment' || found.includes(s.id))
+  return sources.length === res.sources.length ? res : { ...res, sources }
+}
+
 /** Answers locally. Deterministic, no network. */
-export function localEcho(req: EchoRequest): EchoResponse {
+export function localEcho(input: EchoRequest): EchoResponse {
+  const req = withMessageLang(input)
+  return scrubSources(localEchoRaw(req), req.progress.fragmentsFound)
+}
+
+function localEchoRaw(req: EchoRequest): EchoResponse {
   const { lang, intent, progress: p } = req
   const t = L[lang]
   const found = p.fragmentsFound
@@ -174,7 +205,8 @@ export function localEcho(req: EchoRequest): EchoResponse {
         ? base('recap', t.recap(found.length, found.map(titleOf).join(', ')), { sources: found.map((id) => fragSource(id, lang)) })
         : base('recap', t.noFrag)
     case 'next': {
-      if (!found.includes('frag-vault')) return base('next', t.nextVault, { sources: [{ kind: 'rule', id: 'vault', title: titleOf('frag-vault') }] })
+      // (a rule source never carries the title of a fragment that is not found yet)
+      if (!found.includes('frag-vault')) return base('next', t.nextVault, { sources: [{ kind: 'rule', id: 'vault', title: lang === 'fr' ? 'Règle du coffre' : 'Vault rule' }] })
       if (archiveOpenFor(found)) return base('next', t.nextOpen, { sources: [{ kind: 'rule', id: 'archive', title: 'Archive' }] })
       const missing = HALL_FRAGMENTS.filter((id) => !found.includes(id))
       const need = HALL_NEEDED - hallCount(found)
@@ -252,7 +284,7 @@ export function chatRoute(req: EchoRequest): { res?: EchoResponse; matches: (typ
     if (!req.allowSpoilers) return { res: base('chat', injection ? `${t.injection} ${t.spoiler}` : t.spoiler, { spoilerWithheld: true }), matches: [] }
     return { res: base('chat', t.spoilerYes, { sources: found.map((id) => fragSource(id, lang)) }), matches: [] }
   }
-  if (injection) return { res: base('chat', t.injection, { outOfScope: true }), matches: [] }
+  if (injection) return { res: base('chat', t.injection, { outOfScope: true, confidence: 'high' }), matches: [] }
   // exact navigation questions (the only chat questions the rules own)
   if (NAV_NEXT.test(q)) return { res: { ...localEcho({ ...req, intent: 'next' }), intent: 'chat' }, matches: [] }
   if (NAV_RECAP.test(q)) return { res: { ...localEcho({ ...req, intent: 'recap' }), intent: 'chat' }, matches: [] }
@@ -264,7 +296,7 @@ export function chatRoute(req: EchoRequest): { res?: EchoResponse; matches: (typ
     if (how) return { res: base('chat', how[lang], { sources: [{ kind: 'rule', id: 'help', title: lang === 'fr' ? 'Aide du jeu' : 'Game help' }] }), matches }
     if (/(qui es|who are|c est quoi|what are you|\becho\b)/.test(q)) return { res: base('chat', t.self), matches }
     // off-topic: refused in code, never sent to a model
-    if (!SCOPE.test(q)) return { res: base('chat', t.outScope, { outOfScope: true, confidence: 'low' }), matches }
+    if (!SCOPE.test(q)) return { res: base('chat', t.outScope, { outOfScope: true, confidence: 'high' }), matches }
   }
   return { matches }
 }

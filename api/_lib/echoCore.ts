@@ -9,7 +9,7 @@
  */
 import type { EchoConfidence, EchoMessage, EchoRequest, EchoResponse, EchoSource } from '../../src/lib/contracts.js'
 import { EXHIBITS } from '../../src/data/exhibits.js'
-import { chatRoute, localEcho, richAnswer, strip, withRoots } from '../../src/lib/echoFallback.js'
+import { chatRoute, localEcho, richAnswer, scrubSources, strip, withMessageLang, withRoots } from '../../src/lib/echoFallback.js'
 import { FRAGMENTS, HINTS } from '../../src/lib/narrative.js'
 import type { Activity, Lang, ProgressContext, Stage } from '../../src/types.js'
 import { callLlm, llmInfo, parseJson } from './llm.js'
@@ -92,7 +92,13 @@ interface ModelAnswer {
 }
 
 /** The answer, plus whether it came from the rules or the model. Never throws. */
-export async function answer(req: EchoRequest): Promise<EchoResponse> {
+export async function answer(input: EchoRequest): Promise<EchoResponse> {
+  const req = withMessageLang(input) // a free question is answered in the language it was written in
+  const res = await answerRaw(req)
+  return scrubSources(res, req.progress.fragmentsFound) // whatever produced it: no unfound fragment as a source
+}
+
+async function answerRaw(req: EchoRequest): Promise<EchoResponse> {
   // hint / recap / next / explain are quick actions: the client's intent is authoritative, rule-based, 0 AI calls
   if (req.intent !== 'chat') return localEcho(req)
 
@@ -110,7 +116,7 @@ export async function answer(req: EchoRequest): Promise<EchoResponse> {
 
   // Output check: never leak an unfound fragment, even if the model tried.
   const lowered = strip(text)
-  const leaked = FRAGMENTS.some((f) => !req.progress.fragmentsFound.includes(f.id) && (['fr', 'en'] as Lang[]).some((l) => lowered.includes(strip(f.text[l]).slice(0, 40))))
+  const leaked = FRAGMENTS.some((f) => !req.progress.fragmentsFound.includes(f.id) && (['fr', 'en'] as Lang[]).some((l) => lowered.includes(strip(f.text[l]).slice(0, 40)) || lowered.includes(strip(f.title[l]))))
   if (leaked) return { ...fallback, aiCalls: 1 }
 
   const confidence: EchoConfidence = m.confidence === 'high' || m.confidence === 'medium' || m.confidence === 'low' ? m.confidence : 'medium'
@@ -118,7 +124,7 @@ export async function answer(req: EchoRequest): Promise<EchoResponse> {
   return {
     answer: text,
     intent: 'chat',
-    confidence,
+    confidence: m.outOfScope === true ? 'high' : confidence, // a refusal is a firm answer, not a doubt
     sources: used.map((id) => fragSource(id, req.lang)),
     outOfScope: m.outOfScope === true,
     spoilerWithheld: false,

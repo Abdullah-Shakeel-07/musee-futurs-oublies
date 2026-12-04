@@ -5,7 +5,7 @@
 import { getProgressContext } from '../store/useMuseumStore'
 import type { Lang } from '../types'
 import type { EchoConfidence, EchoIntent, EchoMessage, EchoResponse } from './contracts'
-import { hintTarget, localEcho } from './echoFallback'
+import { hintTarget, localEcho, scrubSources } from './echoFallback'
 
 const ENDPOINT = '/api/echo'
 const TIMEOUT_MS = 12_000
@@ -53,7 +53,7 @@ export async function askEcho({ lang, intent, messages, allowSpoilers = false }:
     if (!res.ok) throw new Error(String(res.status))
     const out = normalise(await res.json(), intent)
     if (!out) throw new Error('bad payload')
-    return out
+    return scrubSources(out, progress.fragmentsFound) // never show a fragment the visitor has not found
   } catch {
     return localEcho(req) // degraded mode
   } finally {
