@@ -8,7 +8,7 @@ import { DioramaLights } from '../kit'
 import { inHall } from '../../data/hall'
 import { useUiStore } from '../../store/useUiStore'
 import { nav } from '../nav'
-import { ARCHIVE_DOOR, EYE, HALL_Z, HATCH, LOBBY_Y, stairPoint } from './arrivalLayout'
+import { ARCHIVE_DOOR, EYE, HALL_Z, HATCH, LOBBY_Y, SX, SZ, stairPoint } from './arrivalLayout'
 import { STOP_BY_ID, WALK_LEN, lookBy, nearestStop, pointAt, resetWalk, walk, walkBy } from './promenade'
 import { HallRoom } from './HallScene'
 import { Exterior } from './EntranceScene'
@@ -121,34 +121,60 @@ export function ArrivalWorld({ scene, motionOff }: { scene: Scene; motionOff: bo
     [],
   )
 
-  // Warm the hall's shaders while the visitor is in the lobby, so walking through the hatch never stalls:
-  // compile once with exactly the hall's visibility (programs depend on which lights are visible).
-  useEffect(() => {
-    if (scene !== 'lobby' || !hall.current || !lobby.current || !exterior.current) return
-    const id = window.setTimeout(() => {
-      const [e, l, h] = [exterior.current!, lobby.current!, hall.current!]
+  /**
+   * Warm a part of the world before it is first seen, so arriving there never stalls: compile its
+   * shaders with exactly the visibility it will have (programs depend on which lights are visible),
+   * then render it once off screen with a wide lens, which also uploads its geometry and textures.
+   */
+  const warm = useMemo(
+    () => (show: [boolean, boolean, boolean], from: THREE.Vector3, to: THREE.Vector3) => {
+      const groups = [exterior.current, lobby.current, hall.current]
+      if (groups.some((g) => !g)) return
+      const [e, l, h] = groups as THREE.Group[]
       const was = [e.visible, l.visible, h.visible]
-      e.visible = false
-      l.visible = false
-      h.visible = true
-      // render it once, off screen, from the hall's doorway with a wide lens: this also uploads its
-      // geometry and textures (labels, icons), which compiling alone would not
+      ;[e.visible, l.visible, h.visible] = show
       const cam = new THREE.PerspectiveCamera(110, 1.6, 0.1, 80)
-      cam.position.set(0, LOBBY_Y + 2.5, HALL_Z + 14)
-      cam.lookAt(0, LOBBY_Y + 1.5, HALL_Z)
-      const rt = new THREE.WebGLRenderTarget(256, 160)
+      cam.position.copy(from)
+      cam.lookAt(to)
+      // drawn ON SCREEN (the on-screen shader variants differ from off-screen ones), into a single
+      // pixel: the shaders get fully linked and the buffers / textures uploaded, and nobody sees it
       const prev = gl.getRenderTarget()
-      gl.setRenderTarget(rt)
-      gl.render(world, cam)
-      gl.setRenderTarget(prev)
-      rt.dispose()
-      ;[e.visible, l.visible, h.visible] = was
-    }, 400)
+      const viewport = gl.getViewport(new THREE.Vector4())
+      const scissor = gl.getScissor(new THREE.Vector4())
+      const scissorTest = gl.getScissorTest()
+      try {
+        gl.setRenderTarget(null)
+        gl.setScissorTest(true)
+        gl.setScissor(0, 0, 1, 1)
+        gl.setViewport(0, 0, 1, 1)
+        gl.render(world, cam)
+      } finally {
+        gl.setViewport(viewport)
+        gl.setScissor(scissor)
+        gl.setScissorTest(scissorTest)
+        gl.setRenderTarget(prev)
+        ;[e.visible, l.visible, h.visible] = was
+      }
+    },
+    [gl, world],
+  )
+  // at load (behind the loading screen): the stairwell + lobby, and the hall
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      warm([false, true, false], V(SX + 6, LOBBY_Y + 9, SZ + 7), V(SX, LOBBY_Y + 3, SZ))
+      warm([false, false, true], V(0, LOBBY_Y + 2.5, HALL_Z + 14), V(0, LOBBY_Y + 1.5, HALL_Z))
+    }, 300)
     return () => window.clearTimeout(id)
-  }, [scene, gl, world])
+  }, [warm])
+  // ...and the hall again once in the lobby (its labels' glyphs are generated in the background meanwhile)
+  useEffect(() => {
+    if (scene !== 'lobby') return
+    const id = window.setTimeout(() => warm([false, false, true], V(0, LOBBY_Y + 2.5, HALL_Z + 14), V(0, LOBBY_Y + 1.5, HALL_Z)), 400)
+    return () => window.clearTimeout(id)
+  }, [scene, warm])
 
   useFrame(({ clock }, rawDt) => {
-    const dt = Math.min(rawDt, 0.05)
+    const dt = Math.min(rawDt, 0.1) // real time down to 10 fps: a slow device skips frames instead of playing in slow motion
     const time = motionOff ? 0 : clock.elapsedTime
     const narrow = clamp01((1.3 - size.width / size.height) / 0.8)
     const d = 1 + narrow * 0.7
@@ -331,7 +357,7 @@ export function ArrivalWorld({ scene, motionOff }: { scene: Scene; motionOff: bo
     camera.position.copy(v.pos)
     camera.lookAt(v.look)
     // dev only: lets the smoothness test read the camera every frame
-    if (import.meta.env.DEV) (window as unknown as { __arrival?: object }).__arrival = { x: v.pos.x, y: v.pos.y, z: v.pos.z, lx: v.look.x, ly: v.look.y, lz: v.look.z, t: j.s, scene, v: j.v, ws: walk.s, wt: walk.target, now: performance.now() }
+    if (import.meta.env.DEV) (window as unknown as { __arrival?: object }).__arrival = { x: v.pos.x, y: v.pos.y, z: v.pos.z, lx: v.look.x, ly: v.look.y, lz: v.look.z, t: j.s, scene, v: j.v, ws: walk.s, wt: walk.target, calls: gl.info.render.calls, tris: gl.info.render.triangles, dpr: gl.getPixelRatio(), now: performance.now() }
     setFov(camera, v.fov)
 
     // fog: wide outside, closer in the stairwell, medium in the lobby (always eased)

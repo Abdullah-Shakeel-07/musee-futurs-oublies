@@ -112,7 +112,7 @@ export function Rotor({
 }) {
   const ref = useRef<THREE.Group>(null)
   useFrame((_, dt) => {
-    if (!motionOff && ref.current) ref.current.rotation[axis] += Math.min(dt, 0.05) * speed
+    if (!motionOff && ref.current) ref.current.rotation[axis] += Math.min(dt, 0.1) * speed
   })
   return (
     <group ref={ref} position={position}>

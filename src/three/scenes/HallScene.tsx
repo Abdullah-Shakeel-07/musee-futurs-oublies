@@ -347,7 +347,7 @@ function ArchiveDoor({ active, motionOff }: { active: boolean; motionOff: boolea
   const [opening, setOpening] = useState(false)
 
   useFrame(({ clock }, rawDt) => {
-    const dt = Math.min(rawDt, 0.05)
+    const dt = Math.min(rawDt, 0.1) // real time down to 10 fps: a slow device skips frames instead of playing in slow motion
     if (cine.archiveOpening !== opening) setOpening(cine.archiveOpening)
     if (cine.archiveOpening && cine.archiveT < 1) cine.archiveT = Math.min(1, cine.archiveT + dt / 3.2)
     if (cine.archiveOpening && cine.archiveT >= 0.85) goScene('archive', 'light')

@@ -33,27 +33,33 @@ export const PAL = {
 
 const mats = new Map<string, THREE.Material>()
 
+/*
+ * Matte surfaces use the Lambert model: for this flat, rough, painted look it shades almost exactly
+ * like the physically based material, at a fraction of the cost per pixel (it matters on weak GPUs).
+ */
+
 /** Matte painted surface (shared per colour). */
-export function matte(color: string, flat = true): THREE.MeshStandardMaterial {
+export function matte(color: string, flat = true): THREE.MeshLambertMaterial {
   const key = `m:${color}:${flat}`
-  let m = mats.get(key) as THREE.MeshStandardMaterial | undefined
+  let m = mats.get(key) as THREE.MeshLambertMaterial | undefined
   if (!m) {
-    m = new THREE.MeshStandardMaterial({ color, roughness: 0.88, metalness: 0.08, flatShading: flat })
+    m = new THREE.MeshLambertMaterial({ color, flatShading: flat })
     mats.set(key, m)
   }
   return m
 }
 
-/** Painted metal: a touch smoother than concrete. */
-export function metal(color: string): THREE.MeshStandardMaterial {
+/** Painted metal: a little darker than paint (metal reflects less diffuse light). */
+export function metal(color: string): THREE.MeshLambertMaterial {
   const key = `metal:${color}`
-  let m = mats.get(key) as THREE.MeshStandardMaterial | undefined
+  let m = mats.get(key) as THREE.MeshLambertMaterial | undefined
   if (!m) {
-    m = new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.45, flatShading: true })
+    m = new THREE.MeshLambertMaterial({ color: new THREE.Color(color).multiplyScalar(METAL_TONE), flatShading: true })
     mats.set(key, m)
   }
   return m
 }
+const METAL_TONE = 0.8
 
 /** A small light source (screens, lamps, LEDs). Not affected by lighting, no bloom needed. */
 export function lamp(color: string): THREE.MeshBasicMaterial {

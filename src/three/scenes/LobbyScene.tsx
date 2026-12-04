@@ -73,7 +73,7 @@ function Hatch({ motionOff, active }: { motionOff: boolean; active: boolean }) {
   const amber = useMemo(() => new THREE.Color(PAL.amber), [])
 
   useFrame((_, rawDt) => {
-    const dt = Math.min(rawDt, 0.05)
+    const dt = Math.min(rawDt, 0.1) // real time down to 10 fps: a slow device skips frames instead of playing in slow motion
     if (cine.vaultOpening && cine.vaultT < 1) {
       cine.vaultT = Math.min(1, cine.vaultT + dt / 3.6)
     }

@@ -36,7 +36,7 @@ export function OutroScene({ motionOff }: { motionOff: boolean }) {
   }, [data])
 
   useFrame((_, rawDt) => {
-    const dt = Math.min(rawDt, 0.05)
+    const dt = Math.min(rawDt, 0.1) // real time down to 10 fps: a slow device skips frames instead of playing in slow motion
     const speed = motionOff ? 0 : 6 + 70 * Math.pow(1 - Math.min(1, cine.outroT), 2)
     data.forEach((d, i) => {
       d.z += speed * d.v * dt

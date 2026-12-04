@@ -1,5 +1,6 @@
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Canvas } from '@react-three/fiber'
+import { PerformanceMonitor } from '@react-three/drei'
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
 import { LoadingScreen } from '../components/LoadingScreen'
 import { EXHIBITS } from '../data/exhibits'
@@ -24,6 +25,10 @@ import { clearFocus, nav } from './nav'
 import { lookBy, walk, walkBy } from './scenes/promenade'
 import { ArrivalWorld } from './scenes/ArrivalWorld'
 import { OutroScene } from './scenes/OutroScene'
+
+/** Pixel ratio: as before at most 1.5 (and at least 1); a struggling device may go down to 0.75. */
+const MAX_DPR = Math.min(1.5, Math.max(1, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1))
+const MIN_DPR = 0.75
 
 /** If anything in the 3D scene crashes, fall back to the 2D view instead of a blank page. */
 class SceneBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
@@ -65,6 +70,7 @@ export default function MuseumScene() {
   useLayoutEffect(() => {
     nav.placed = new Map(placed.map((p) => [p.exhibit.id, p]))
   }, [placed])
+  const [dpr, setDpr] = useState(MAX_DPR)
   const [ready, setReady] = useState(false)
   const [visible, setVisible] = useState(() => !document.hidden)
   const wrap = useRef<HTMLDivElement>(null)
@@ -183,13 +189,20 @@ export default function MuseumScene() {
         <SceneBoundary onError={() => setView('2d')}>
           <Canvas
             frameloop={visible ? 'always' : 'never'}
-            dpr={[1, 1.5]}
+            dpr={dpr}
             gl={{ antialias: false, powerPreference: 'high-performance' }}
             camera={{ position: [0, 2.5, 17], fov: 56, near: 0.1, far: 500 }}
             onCreated={({ gl }) =>
               gl.domElement.addEventListener('webglcontextlost', () => setView('2d'))
             }
           >
+            {/* Adaptive resolution: only a device that cannot keep up renders fewer pixels (never more than before) */}
+            <PerformanceMonitor
+              onDecline={() => setDpr((d) => Math.max(MIN_DPR, d - 0.25))}
+              onIncline={() => setDpr((d) => Math.min(MAX_DPR, d + 0.25))}
+              flipflops={4}
+              onFallback={() => setDpr(Math.max(MIN_DPR, MAX_DPR - 0.5))}
+            />
             {/* Waits for the font and builds the whole scene before showing it */}
             <SuspenseInCanvas>
               {/* entrance, stairs and lobby are one connected place, mounted once */}
