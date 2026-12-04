@@ -6,10 +6,8 @@ import { STATIONS, stationView, type Station } from '../data/stations'
 import { useT } from '../i18n'
 import { forTroika } from '../lib/text'
 import { openStation } from '../lib/scenes'
-import { useMissions } from '../lib/progress'
 import { useMuseumStore } from '../store/useMuseumStore'
 import { isModalOpen, useUiStore } from '../store/useUiStore'
-import { Curator } from './Curator'
 import { FONT_URL } from './font'
 import { glow } from './scenes/helpers'
 
@@ -146,46 +144,8 @@ function Terminal({ st, g, motionOff }: { st: Station; g: Glow; motionOff: boole
   )
 }
 
-function Board({ st, g }: { st: Station; g: Glow }) {
-  const t = useT()
-  const lang = useMuseumStore((s) => s.language)
-  const { list } = useMissions()
-  return (
-    <group>
-      {[-1.6, 1.6].map((x) => (
-        <mesh key={x} position={[x, 0.9, -0.1]}>
-          <boxGeometry args={[0.1, 1.8, 0.1]} />
-          <meshLambertMaterial color={BODY} />
-        </mesh>
-      ))}
-      <mesh position={[0, 2.5, -0.05]}>
-        <planeGeometry args={[3.8, 2.7]} />
-        <GlowMat color={st.color} glow={g} k={1.3} />
-      </mesh>
-      <mesh position={[0, 2.5, 0]}>
-        <planeGeometry args={[3.6, 2.5]} />
-        <meshBasicMaterial color="#070a1c" />
-      </mesh>
-      <Text font={FONT_URL} position={[0, 3.55, 0.02]} fontSize={0.17} color={glow(st.color, 2)} anchorY="middle">
-        {forTroika(t.missionsTitle).toUpperCase()}
-      </Text>
-      {list.map(({ mission, done }, i) => (
-        <Text
-          key={mission.id}
-          font={FONT_URL}
-          position={[-1.65, 3.2 - i * 0.36, 0.02]}
-          fontSize={0.125}
-          maxWidth={3.3}
-          anchorX="left"
-          anchorY="middle"
-          color={done ? glow('#4ee08f', 1.8) : '#c9cdea'}
-        >
-          {`${done ? '[x]' : '[ ]'} ${forTroika(mission.title[lang])}`}
-        </Text>
-      ))}
-    </group>
-  )
-}
+/** Which memory key each station gives (the Salon is an optional extra). */
+const STATION_MISSION: Record<string, string> = { wall: 'incident', terminal: 'message', salon: 'salon' }
 
 function StationObject({ st, motionOff }: { st: Station; motionOff: boolean }) {
   const t = useT()
@@ -193,12 +153,15 @@ function StationObject({ st, motionOff }: { st: Station; motionOff: boolean }) {
   const g = useRef(0)
   const panelOpen = useUiStore((s) => s.panel === st.panel)
   const dimmed = useUiStore((s) => s.tourActive)
+  const done = useMuseumStore((s) => !!s.missions[STATION_MISSION[st.id]])
   const light = useRef<THREE.PointLight>(null)
   const { face } = stationView(st)
   useCursor(hover && !dimmed)
 
-  useFrame((_, rawDt) => {
-    g.current += ((hover || panelOpen ? 1 : 0) - g.current) * Math.min(1, Math.min(rawDt, 0.05) * 8)
+  useFrame(({ clock }, rawDt) => {
+    // what is still to do breathes softly; what is done rests (the world shows the state, not a menu)
+    const idle = done || motionOff ? 0 : 0.3 + 0.25 * Math.sin(clock.elapsedTime * 2.2)
+    g.current += ((hover || panelOpen ? 1 : idle) - g.current) * Math.min(1, Math.min(rawDt, 0.05) * 8)
     if (light.current) light.current.intensity = 10 + g.current * 40
   })
 
@@ -214,18 +177,8 @@ function StationObject({ st, motionOff }: { st: Station; motionOff: boolean }) {
       <Arcade st={st} g={g} motionOff={motionOff} />
     ) : st.id === 'salon' ? (
       <Casino st={st} g={g} motionOff={motionOff} />
-    ) : st.id === 'terminal' ? (
-      <Terminal st={st} g={g} motionOff={motionOff} />
-    ) : st.id === 'board' ? (
-      <Board st={st} g={g} />
     ) : (
-      <>
-        <mesh position={[0, 0.3, 0]}>
-          <cylinderGeometry args={[0.8, 1, 0.6, 28]} />
-          <meshLambertMaterial color={BODY} />
-        </mesh>
-        <Curator position={[0, 2.3, 0]} hovered={hover || panelOpen} motionOff={motionOff} />
-      </>
+      <Terminal st={st} g={g} motionOff={motionOff} />
     )
 
   return (
@@ -235,14 +188,14 @@ function StationObject({ st, motionOff }: { st: Station; motionOff: boolean }) {
       {/* floating label */}
       <Text
         font={FONT_URL}
-        position={[0, st.id === 'board' ? 4.15 : st.id === 'curator' ? 3.7 : 3.15, 0]}
+        position={[0, 3.15, 0]}
         fontSize={0.24}
         maxWidth={4}
         textAlign="center"
         color={glow(st.color, 2.1)}
         anchorY="middle"
       >
-        {`${st.icon} ${forTroika(t.stations[st.id].name)}`}
+        {`${done ? '✓' : st.icon} ${forTroika(t.stations[st.id].name)}`}
       </Text>
       {/* hover glow on the floor */}
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.03, 0.2]}>
@@ -259,7 +212,7 @@ function StationObject({ st, motionOff }: { st: Station; motionOff: boolean }) {
         onPointerOut={() => setHover(false)}
         onClick={open}
       >
-        <boxGeometry args={[st.id === 'board' ? 3.9 : 2.6, st.id === 'board' ? 4 : 3.4, 2]} />
+        <boxGeometry args={[2.6, 3.4, 2]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
     </group>

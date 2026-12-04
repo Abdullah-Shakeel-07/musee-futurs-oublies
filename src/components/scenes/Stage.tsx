@@ -1,58 +1,17 @@
 import type { ReactNode } from 'react'
-import { useActiveScene } from '../../hooks/useActiveScene'
 import { useT } from '../../i18n'
 import { webglAvailable } from '../../lib/webgl'
-import { useMuseumStore } from '../../store/useMuseumStore'
 import { useUiStore } from '../../store/useUiStore'
-import { SCENES, type Lang } from '../../types'
-import { useMissions } from '../../lib/progress'
 import { SettingsButton, SoundButton } from '../ActionButtons'
-import { Toggle } from '../Header'
-
-/** Small progress indicator of the visit: which step of the story, and the missions. */
-export function VisitProgress() {
-  const t = useT()
-  const scene = useActiveScene()
-  const { count, total } = useMissions()
-  const idx = SCENES.indexOf(scene)
-  return (
-    <div role="group" aria-label={t.visitProgress} className="flex items-center gap-3 text-xs text-slate-200 sm:text-sm">
-      <span className="sr-only">
-        {t.stepOf(idx + 1, SCENES.length)} — {t.sceneNames[scene]} — {t.missionsCount(count, total)}
-      </span>
-      <span aria-hidden="true" className="flex items-center gap-1.5">
-        {SCENES.map((s, i) => (
-          <span key={s} className={`h-2 rounded-full ${i === idx ? 'w-5 bg-memory' : i < idx ? 'w-2 bg-future' : 'w-2 bg-white/25'}`} />
-        ))}
-      </span>
-      <span aria-hidden="true" className="hidden sm:inline">
-        {t.sceneNames[scene]}
-      </span>
-      <span aria-hidden="true" className="hidden md:inline">
-        · {t.missionsCount(count, total)}
-      </span>
-    </div>
-  )
-}
 
 /** Top bar of every story scene except the hall (which has its own HUD): language, sound, accessible view. */
 export function SceneChrome() {
   const t = useT()
   const view = useUiStore((s) => s.view)
   const setView = useUiStore((s) => s.setView)
-  const { language, setLanguage } = useMuseumStore()
   return (
-    <div className="pointer-events-auto flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3 sm:px-5">
-      <p className="font-display min-w-0 flex-1 truncate text-sm font-bold text-white sm:text-base">{t.title}</p>
-      <VisitProgress />
+    <div className="pointer-events-auto flex items-center justify-end gap-x-3 px-3 py-3 sm:px-5">
       <div className="flex shrink-0 items-center gap-2">
-        <div role="group" aria-label={t.language} className="hidden gap-2 sm:flex">
-          {(['fr', 'en'] as Lang[]).map((l) => (
-            <Toggle key={l} pressed={language === l} onClick={() => setLanguage(l)}>
-              <span lang={l}>{l.toUpperCase()}</span>
-            </Toggle>
-          ))}
-        </div>
         <SoundButton />
         {view === '3d' ? (
           <button

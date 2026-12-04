@@ -1,154 +1,147 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
-import { Stars, Text } from '@react-three/drei'
-import { useFrame, useThree } from '@react-three/fiber'
+import { Text } from '@react-three/drei'
 import * as THREE from 'three'
-import { cine, easeInOut } from '../cine'
 import { FONT_URL } from '../font'
-import { softTexture } from '../textures'
-import { Backdrop } from './common'
-import { glow, setFov } from './helpers'
+import { Blink, Block } from '../kit'
+import { PAL, bevel, lamp, matte, metal } from '../palette'
+import { ConduitBox, Extinguisher, Poster, SecurityCamera, VentFan } from '../props'
+import { DIRS, LOBBY_Y, N, RUN, SW, SX, SZ, TOP, U0, pathAt, stepY } from './arrivalLayout'
 
-const STEPS = 150
-const RISE = 0.2
-const TURN = 0.21
-const RADIUS = 2.9
-const WALL_R = 5.6
-const LAST = STEPS - 8
-const YEARS = Array.from({ length: 21 }, (_, k) => 2026 + k)
+/*
+ * One connected world: the museum door (ground level) → a square spiral stairwell inside the
+ * floating chunk → the lobby, whose floor is at LOBBY_Y. All coordinates here are world coordinates.
+ */
+/** The stairwell, its pillar, its walls (shared with the lobby) and everything hung on them. */
+export function Stairwell({ motionOff }: { motionOff: boolean }) {
+  const steps = useRef<THREE.InstancedMesh>(null)
+  const under = useRef<THREE.InstancedMesh>(null)
+  const nosing = useRef<THREE.InstancedMesh>(null)
+  const posts = useRef<THREE.InstancedMesh>(null)
+  const rails = useRef<THREE.InstancedMesh>(null)
 
-const angleAt = (i: number) => i * TURN
-const yAt = (i: number) => -i * RISE
-const faceCenter = (a: number) => Math.atan2(-Math.cos(a), -Math.sin(a))
-
-function Year({ k }: { k: number }) {
-  const ref = useRef<THREE.Mesh & { fillOpacity: number }>(null)
-  const s = k / (YEARS.length - 1)
-  const i = s * LAST
-  const a = angleAt(i)
-  useFrame(() => {
-    if (!ref.current) return
-    const near = Math.abs(cine.stairsT - s)
-    ref.current.fillOpacity = near < 0.09 ? 1 : near < 0.2 ? 0.55 : 0.2
-  })
-  return (
-    <Text
-      ref={ref}
-      font={FONT_URL}
-      position={[Math.cos(a) * WALL_R, yAt(i) + 2.3, Math.sin(a) * WALL_R]}
-      rotation-y={faceCenter(a)}
-      fontSize={0.9}
-      color={glow(YEARS[k] === 2026 ? '#ffffff' : '#9be7ff', 2.2)}
-      anchorY="middle"
-    >
-      {String(YEARS[k])}
-    </Text>
-  )
-}
-
-/** A spiral staircase going down: the camera descends it while the years count up. */
-export function StairsScene({ motionOff }: { motionOff: boolean }) {
-  const { camera } = useThree()
-  const treads = useRef<THREE.InstancedMesh>(null)
-  const edges = useRef<THREE.InstancedMesh>(null)
-  const rings = useRef<THREE.InstancedMesh>(null)
-  const light = useRef<THREE.PointLight>(null)
-  const exit = useRef<THREE.SpriteMaterial>(null)
-  const soft = useMemo(() => softTexture(), [])
-  const look = useMemo(() => new THREE.Vector3(), [])
+  // posts along the open (front / right) edges, every 2 steps
+  const postAt = useMemo(() => {
+    const list: THREE.Vector3[] = []
+    for (let i = 0; i < N; i += 2) {
+      const [x, z, k] = pathAt(U0 + i * RUN + RUN / 2)
+      if (k !== 0 && k !== 3) continue
+      const off = SW / 2 - 0.08
+      list.push(new THREE.Vector3(k === 3 ? x + off : x, stepY(i) + 0.55, k === 0 ? z + off : z))
+    }
+    return list
+  }, [])
 
   useLayoutEffect(() => {
-    const m = new THREE.Matrix4()
-    const q = new THREE.Quaternion()
-    const e = new THREE.Euler()
+    const o = new THREE.Object3D()
     const c = new THREE.Color()
-    const sc = new THREE.Vector3(1, 1, 1)
-    for (let i = 0; i < STEPS; i++) {
-      const a = angleAt(i)
-      m.compose(new THREE.Vector3(Math.cos(a) * RADIUS, yAt(i), Math.sin(a) * RADIUS), q.setFromEuler(e.set(0, -a, 0)), sc)
-      treads.current?.setMatrixAt(i, m)
-      m.compose(new THREE.Vector3(Math.cos(a) * RADIUS, yAt(i) + 0.1, Math.sin(a) * RADIUS), q, sc)
-      edges.current?.setMatrixAt(i, m)
-      edges.current?.setColorAt(i, c.set('#7dd3fc').lerp(new THREE.Color('#c4b5fd'), i / STEPS).multiplyScalar(2))
+    for (let i = 0; i < N; i++) {
+      const [x, z, k] = pathAt(U0 + i * RUN + RUN / 2)
+      const y = stepY(i)
+      o.position.set(x, y - 0.09, z)
+      o.rotation.set(0, k % 2 ? Math.PI / 2 : 0, 0)
+      o.updateMatrix()
+      steps.current?.setMatrixAt(i, o.matrix)
+      steps.current?.setColorAt(i, c.set(i % 2 ? PAL.concreteLight : '#5d4888'))
+      o.position.set(x, y - 0.65, z)
+      o.updateMatrix()
+      under.current?.setMatrixAt(i, o.matrix)
+      // nosing on the leading edge
+      const [dx, dz] = DIRS[k]
+      o.position.set(x + dx * (RUN / 2 - 0.05), y + 0.005, z + dz * (RUN / 2 - 0.05))
+      o.updateMatrix()
+      nosing.current?.setMatrixAt(i, o.matrix)
     }
-    for (let j = 0; j < 26; j++) {
-      m.compose(new THREE.Vector3(0, yAt(j * 6) + 0.4, 0), q.setFromEuler(e.set(Math.PI / 2, 0, 0)), sc)
-      rings.current?.setMatrixAt(j, m)
-    }
-    for (const mesh of [treads.current, edges.current, rings.current]) {
+    postAt.forEach((p, j) => {
+      o.position.copy(p)
+      o.rotation.set(0, 0, 0)
+      o.updateMatrix()
+      posts.current?.setMatrixAt(j, o.matrix)
+      // a rail to the next post if it is on the same run
+      const q = postAt[j + 1]
+      if (q && p.distanceTo(q) < 1.6) {
+        const a = p.clone().setY(p.y + 0.5)
+        const b = q.clone().setY(q.y + 0.5)
+        o.position.copy(a).add(b).multiplyScalar(0.5)
+        o.lookAt(b)
+        o.scale.set(1, 1, a.distanceTo(b))
+      } else {
+        o.scale.set(0, 0, 0)
+      }
+      o.updateMatrix()
+      rails.current?.setMatrixAt(j, o.matrix)
+      o.scale.set(1, 1, 1)
+    })
+    for (const mesh of [steps.current, under.current, nosing.current, posts.current, rails.current]) {
       if (!mesh) continue
       mesh.instanceMatrix.needsUpdate = true
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
     }
-  }, [])
+  }, [postAt])
 
-  useFrame(({ clock }) => {
-    const t = motionOff ? 0 : clock.elapsedTime
-    const s = easeInOut(Math.min(1, cine.stairsT))
-    const i = s * LAST
-    const a = angleAt(i)
-    camera.position.set(Math.cos(a) * RADIUS * 0.92, yAt(i) + 1.75, Math.sin(a) * RADIUS * 0.92)
-    const j = Math.min(STEPS, i + 7)
-    look.set(Math.cos(angleAt(j)) * RADIUS, yAt(j) + 1.3, Math.sin(angleAt(j)) * RADIUS)
-    camera.lookAt(look)
-    setFov(camera, 62 + 6 * Math.sin(Math.PI * s))
-    if (light.current) {
-      light.current.position.set(camera.position.x * 0.6, camera.position.y + 1.6, camera.position.z * 0.6)
-      const dip = Math.sin(t * 31) * Math.sin(t * 17) > 0.8 ? 0.25 : 1 // lights flicker
-      light.current.intensity = 110 * dip
-    }
-    if (exit.current) exit.current.opacity = Math.min(1, Math.max(0, (cine.stairsT - 0.8) * 5))
-  })
-
-  const endA = angleAt(STEPS) + 0.25
+  const height = TOP - LOBBY_Y
+  const wallTop = -0.2 // the shaft walls stop below ground, so they never show outside
+  const wallBase = LOBBY_Y + 6.48 // ...and start where the lobby's own walls end
+  const wallH = wallTop - wallBase
   return (
     <>
-      <Backdrop bg="#03040b" fog="#05061a" near={4} far={26} />
-      <ambientLight intensity={0.9} color="#7f88d8" />
-      <pointLight ref={light} color="#a9c8ff" distance={22} decay={2} />
-      <Stars radius={80} depth={30} count={600} factor={3} saturation={0} fade speed={0} />
+      <instancedMesh ref={steps} args={[bevel(RUN, 0.18, SW, 0.03), matte('#ffffff'), N]} />
+      <instancedMesh ref={under} args={[bevel(RUN - 0.02, 0.95, SW - 0.08, 0.02), matte(PAL.wallDark), N]} />
+      <instancedMesh ref={nosing} args={[undefined, undefined, N]} material={matte(PAL.amber)}>
+        <boxGeometry args={[0.07, 0.015, SW - 0.25]} />
+      </instancedMesh>
+      <instancedMesh ref={posts} args={[bevel(0.07, 1.1, 0.07, 0.02), metal(PAL.metalLight), postAt.length]} />
+      <instancedMesh ref={rails} args={[undefined, undefined, postAt.length]} material={metal(PAL.metalLight)}>
+        <boxGeometry args={[0.06, 0.06, 1]} />
+      </instancedMesh>
 
-      <instancedMesh ref={treads} args={[undefined, undefined, STEPS]}>
-        <boxGeometry args={[2.6, 0.16, 1.15]} />
-        <meshLambertMaterial color="#27306a" />
-      </instancedMesh>
-      <instancedMesh ref={edges} args={[undefined, undefined, STEPS]}>
-        <boxGeometry args={[2.6, 0.03, 0.05]} />
-        <meshBasicMaterial toneMapped={false} />
-      </instancedMesh>
-      {/* central column with glowing rings */}
-      <mesh position={[0, -14, 0]}>
-        <cylinderGeometry args={[1.1, 1.1, 38, 24]} />
-        <meshLambertMaterial color="#141a42" />
-      </mesh>
-      <instancedMesh ref={rings} args={[undefined, undefined, 26]}>
-        <torusGeometry args={[1.14, 0.03, 6, 40]} />
-        <meshBasicMaterial color={glow('#c4b5fd', 2.2)} toneMapped={false} />
-      </instancedMesh>
-      {/* outer wall */}
-      <mesh position={[0, -14, 0]}>
-        <cylinderGeometry args={[WALL_R + 0.3, WALL_R + 0.3, 42, 40, 1, true]} />
-        <meshLambertMaterial color="#121842" side={THREE.BackSide} />
-      </mesh>
+      {/* the central pillar */}
+      <Block size={[1.75, height + 0.3, 1.75]} color={PAL.concrete} position={[SX, LOBBY_Y + (height + 0.3) / 2, SZ]} r={0.08} />
+      {/* the shaft walls: the lobby's back and left walls, carried up to the ground */}
+      <Block size={[5.4, wallH, 0.5]} color={PAL.wall} position={[SX + 0.05, wallBase + wallH / 2, -6.05]} r={0.08} />
+      <Block size={[0.5, wallH, 5.4]} color="#3f2b63" position={[-7.05, wallBase + wallH / 2, SZ + 0.05]} r={0.08} />
 
-      {YEARS.map((_, k) => (
-        <Year key={k} k={k} />
+      {/* the landing just inside the door */}
+      <Block size={[4.6, 0.4, 2.2]} color={PAL.concreteLight} position={[-1.1, TOP - 0.2, -1.5]} r={0.05} />
+
+      {/* year plates down the pillar (front face), 2026 at the top, 2046 at the bottom */}
+      {[2026, 2031, 2036, 2041, 2046].map((year, k) => (
+        <group key={year} position={[SX, TOP - 0.9 - k * ((height - 2) / 4), SZ + 0.9]}>
+          <Block size={[1.1, 0.42, 0.06]} color={PAL.lavender} r={0.04} />
+          <Text font={FONT_URL} position={[0, 0, 0.05]} fontSize={0.24} color={PAL.night} anchorY="middle">
+            {String(year)}
+          </Text>
+        </group>
       ))}
 
-      {/* the doorway at the bottom, glowing */}
-      <sprite
-        position={[Math.cos(endA) * (WALL_R - 0.3), yAt(STEPS) + 2, Math.sin(endA) * (WALL_R - 0.3)]}
-        scale={[9, 9, 1]}
-      >
-        <spriteMaterial
-          ref={exit}
-          map={soft}
-          color="#cfe9ff"
-          transparent
-          opacity={0}
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
-        />
-      </sprite>
+      {/* lamps on the shaft walls; a few of them flicker */}
+      {Array.from({ length: 6 }, (_, k) => {
+        const y = TOP - 1.4 - k * 2.4
+        const onBack = k % 2 === 0
+        const p: [number, number, number] = onBack ? [SX + (k % 4 === 0 ? -1 : 1), y, -5.78] : [-6.78, y, SZ + (k % 4 === 1 ? 1 : -1)]
+        return (
+          <group key={k} position={p} rotation={[0, onBack ? 0 : Math.PI / 2, 0]}>
+            <Block size={[0.5, 0.22, 0.2]} color={PAL.metal} r={0.04} metallic />
+            {k % 3 === 1 ? (
+              <Blink position={[0, -0.14, 0.08]} color={PAL.amber} size={0.32} period={3.4 + k} duty={0.88} motionOff={motionOff} />
+            ) : (
+              <mesh position={[0, -0.14, 0.08]} material={lamp(PAL.amber)}>
+                <boxGeometry args={[0.36, 0.06, 0.12]} />
+              </mesh>
+            )}
+          </group>
+        )
+      })}
+      <pointLight position={[SX + 1.5, TOP - 3, SZ + 1.5]} color={PAL.amber} intensity={14} distance={10} decay={2} />
+      <pointLight position={[SX + 1.5, TOP - 9, SZ + 1.5]} color={PAL.cyan} intensity={10} distance={10} decay={2} />
+
+      {/* the walls are lived-in */}
+      <Poster position={[SX - 0.4, TOP - 3.4, -5.77]} color={PAL.trim} w={0.8} h={1} />
+      <Poster position={[-6.77, TOP - 6.2, SZ - 0.6]} rotation={[0, Math.PI / 2, 0]} color={PAL.lavender} w={0.8} h={1} />
+      <ConduitBox position={[SX + 1.4, TOP - 5.6, -5.75]} motionOff={motionOff} />
+      <ConduitBox position={[-6.75, TOP - 8.9, SZ + 1.2]} rotation={[0, Math.PI / 2, 0]} motionOff={motionOff} />
+      <Extinguisher position={[SX - 1.6, TOP - 2.1, -5.7]} />
+      <VentFan position={[-6.75, TOP - 2.6, SZ - 1]} rotation={[0, Math.PI / 2, 0]} motionOff={motionOff} />
+      <SecurityCamera position={[-6.7, TOP - 1.2, -5.7]} rotation={[0, 0.8, 0]} motionOff={motionOff} />
     </>
   )
 }

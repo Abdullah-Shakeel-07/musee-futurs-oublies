@@ -3,7 +3,6 @@ import { useT } from '../i18n'
 import { useMuseumStore } from '../store/useMuseumStore'
 import { webglAvailable } from '../lib/webgl'
 import { useUiStore } from '../store/useUiStore'
-import type { Lang } from '../types'
 import { HelpButton, SettingsButton } from './ActionButtons'
 
 const btn =
@@ -29,7 +28,7 @@ export function Toggle({
 
 export function Header() {
   const t = useT()
-  const { language, setLanguage, readableMode, setReadableMode } = useMuseumStore()
+  const { readableMode, setReadableMode } = useMuseumStore()
   const setView = useUiStore((s) => s.setView)
 
   return (
@@ -39,13 +38,6 @@ export function Header() {
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-full bg-[radial-gradient(ellipse_at_top,rgba(125,211,252,0.18),transparent_65%)]"
       />
       <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-2 sm:justify-end">
-        <div role="group" aria-label={t.language} className="flex gap-2">
-          {(['fr', 'en'] as Lang[]).map((l) => (
-            <Toggle key={l} pressed={language === l} onClick={() => setLanguage(l)}>
-              <span lang={l}>{l.toUpperCase()}</span>
-            </Toggle>
-          ))}
-        </div>
         <Toggle pressed={readableMode} onClick={() => setReadableMode(!readableMode)}>
           {t.readableMode}
         </Toggle>

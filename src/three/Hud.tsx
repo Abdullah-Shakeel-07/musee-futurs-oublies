@@ -1,32 +1,14 @@
 import { useEffect, useState } from 'react'
-import { MemoryMeter } from '../components/MemoryMeter'
-import { RoomFilters } from '../components/RoomFilters'
-import {
-  DonateButton,
-  ExitButton,
-  HelpButton,
-  MapButton,
-  MissionsButton,
-  SettingsButton,
-  SoundButton,
-  TourButton,
-} from '../components/ActionButtons'
-import { Toggle } from '../components/Header'
-import { SearchBox } from '../components/SearchBox'
+import { HelpButton, SettingsButton, SoundButton } from '../components/ActionButtons'
+import { KeysRow } from '../components/Keys'
 import { useT } from '../i18n'
-import { useMuseumStore } from '../store/useMuseumStore'
 import { useUiStore } from '../store/useUiStore'
-import type { Lang } from '../types'
-import type { Placed } from './layout'
-import { Minimap } from './Minimap'
 
 /** Minimal HTML interface layered over the canvas. On phones it collapses into ⚙ (settings = menu). */
-export function Hud({ placed }: { placed: Placed[] }) {
+export function Hud() {
   const t = useT()
-  const { language, setLanguage } = useMuseumStore()
   const introDone = useUiStore((s) => s.introDone)
   const openId = useUiStore((s) => s.openId)
-  const touring = useUiStore((s) => s.tourActive)
   const setView = useUiStore((s) => s.setView)
 
   const [hint, setHint] = useState(true)
@@ -43,17 +25,7 @@ export function Hud({ placed }: { placed: Placed[] }) {
           <h1 className="min-w-0 flex-1 truncate text-sm font-bold text-white sm:text-base md:flex-none lg:text-lg">
             {t.title}
           </h1>
-          <div className="hidden min-w-0 flex-1 md:block md:max-w-sm md:mx-auto">
-            {introDone && <SearchBox />}
-          </div>
           <div className="flex shrink-0 items-center gap-2">
-            <div role="group" aria-label={t.language} className="hidden gap-2 sm:flex">
-              {(['fr', 'en'] as Lang[]).map((l) => (
-                <Toggle key={l} pressed={language === l} onClick={() => setLanguage(l)}>
-                  <span lang={l}>{l.toUpperCase()}</span>
-                </Toggle>
-              ))}
-            </div>
             <button
               type="button"
               onClick={() => setView('2d')}
@@ -70,33 +42,18 @@ export function Hud({ placed }: { placed: Placed[] }) {
         </div>
       </div>
 
-      <div className="pointer-events-auto">
-        <MemoryMeter compact />
-      </div>
-      <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-x-2 pr-3 sm:pr-5">
-        <div className="min-w-0 max-w-full">
-          <RoomFilters compact />
-        </div>
-        {introDone && (
-          <div className="hidden gap-2 pb-1 md:flex">
-            <TourButton />
-            <DonateButton />
-            <MapButton />
-            <MissionsButton />
-          </div>
-        )}
+      <div className="pointer-events-auto flex justify-center py-1">
+        <KeysRow />
       </div>
 
       <div className="flex-1" />
       <div className="pointer-events-auto flex justify-center pb-2">
-        <ExitButton />
       </div>
 
-      {introDone && hint && !openId && !touring && (
+      {introDone && hint && !openId && (
         <p className="px-6 pb-1 text-center text-sm text-slate-200 [text-shadow:0_1px_6px_#000]">{t.hint3d}</p>
       )}
 
-      {introDone && !openId && !touring && <Minimap placed={placed} />}
     </div>
   )
 }

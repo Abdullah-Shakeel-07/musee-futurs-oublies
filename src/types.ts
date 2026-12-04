@@ -20,14 +20,16 @@ export interface Exhibit {
   source?: string
   /** Id of a past exhibit this future exhibit grows from — future only */
   roots?: string
+  /** Part of the story's thread: reading these gives the first memory key */
+  lore?: boolean
   /** true for exhibits donated by visitors */
   donated?: boolean
   author?: string
 }
 
-/** The story: entrance → stairs → lobby → hall → outro */
-export type Scene = 'entrance' | 'stairs' | 'lobby' | 'hall' | 'outro'
-export const SCENES: Scene[] = ['entrance', 'stairs', 'lobby', 'hall', 'outro']
+/** The story: entrance → stairs → lobby → hall → archive → outro */
+export type Scene = 'entrance' | 'stairs' | 'lobby' | 'hall' | 'archive' | 'outro'
+export const SCENES: Scene[] = ['entrance', 'stairs', 'lobby', 'hall', 'archive', 'outro']
 
 /** Dialogs opened from the 3D objects / 2D buttons (one at a time) */
-export type PanelId = 'curator' | 'vault' | 'wall' | 'salon' | 'terminal' | 'board' | 'map'
+export type PanelId = 'wall' | 'salon' | 'terminal'

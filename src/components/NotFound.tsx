@@ -3,7 +3,6 @@ import { useMotionOff } from '../hooks/useMotionOff'
 import { useT } from '../i18n'
 import { webglAvailable } from '../lib/webgl'
 import { useMuseumStore } from '../store/useMuseumStore'
-import type { Lang } from '../types'
 
 const NotFoundScene = lazy(() => import('../three/NotFoundScene'))
 
@@ -11,7 +10,7 @@ const NotFoundScene = lazy(() => import('../three/NotFoundScene'))
 export function NotFound() {
   const t = useT()
   const off = useMotionOff()
-  const { language, setLanguage } = useMuseumStore()
+  const { language } = useMuseumStore()
 
   useEffect(() => {
     document.documentElement.lang = language
@@ -30,20 +29,6 @@ export function NotFound() {
           <NotFoundScene motionOff={off} />
         </Suspense>
       )}
-
-      <div className="absolute top-4 right-4 z-10 flex gap-2" role="group" aria-label={t.language}>
-        {(['fr', 'en'] as Lang[]).map((l) => (
-          <button
-            key={l}
-            type="button"
-            aria-pressed={language === l}
-            onClick={() => setLanguage(l)}
-            className="rounded-full border border-white/30 px-3 py-1.5 text-sm font-medium text-slate-100 hover:bg-white/10 aria-pressed:border-future aria-pressed:bg-future aria-pressed:text-night"
-          >
-            <span lang={l}>{l.toUpperCase()}</span>
-          </button>
-        ))}
-      </div>
 
       <main className="relative z-10 mt-64 sm:mt-80">
         <p className="text-7xl font-black tracking-widest text-memory/90 [text-shadow:0_0_30px_rgba(196,181,253,0.7)] sm:text-8xl">

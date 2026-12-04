@@ -5,7 +5,6 @@
 import { EXHIBITS } from '../data/exhibits'
 import { STRINGS } from '../i18n'
 import { END_YEAR, NOW_YEAR, RAIL_MIN_Z, START_YEAR, yearToZ } from '../three/layout'
-import { burstApi } from '../three/burst'
 import { cine, resetCine } from '../three/cine'
 import { clearFocus, flyToStation, nav, railTo } from '../three/nav'
 import { useMuseumStore } from '../store/useMuseumStore'
@@ -36,13 +35,28 @@ export function goScene(next: Scene, veil: 'dark' | 'light' = 'dark') {
       resetCine()
       nav.exiting = false
       useUiStore.getState().announce(t().sceneAnnounce(t().sceneNames[next]), true)
-      window.setTimeout(() => {
+      // let the new scene build and render a few frames under the veil before revealing it
+      const reveal = () => {
         useUiStore.setState({ veil: null })
         switching = false
-      }, 80)
+      }
+      requestAnimationFrame(() => requestAnimationFrame(() => window.setTimeout(reveal, calmMotion() ? 0 : 300)))
     },
-    calmMotion() ? 90 : 450,
+    calmMotion() ? 90 : 600,
   )
+}
+
+/**
+ * Moves to the next story step INSIDE the same connected 3D place (entrance → stairs → lobby):
+ * no veil, no reset — the camera simply glides on to its next target.
+ */
+export function enterScene(next: Scene) {
+  const s = useMuseumStore.getState()
+  if (s.scene === next) return
+  stopTour()
+  s.setScene(next)
+  useUiStore.setState({ landed: true, panel: null, openId: null, focusedId: null })
+  useUiStore.getState().announce(t().sceneAnnounce(t().sceneNames[next]), true)
 }
 
 /** Opens a station's panel (3D: the camera flies to it first). */
@@ -78,14 +92,12 @@ export function leaveMuseum() {
   }
   ui.setOpenId(null)
   ui.setPanel(null)
-  if (ui.view === '3d' && !calmMotion() && !nav.exiting) {
+  if (ui.view === '3d' && !calmMotion()) {
+    // the archive door at the back of the hall opens and the camera walks through (see HallRoom)
     stopTour()
-    nav.exiting = true
-    nav.exitT = 0
-    burstApi.spawn(0, 2.6, -98.5, '#c4b5fd', 120)
-    useUiStore.setState((s) => ({ portalPulse: s.portalPulse + 1 }))
-  } else if (ui.view === '2d' || calmMotion()) {
-    goScene('outro', 'light')
+    cine.archiveOpening = true
+  } else {
+    goScene('archive', 'dark')
   }
 }
 

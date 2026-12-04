@@ -6,10 +6,8 @@ import { webglAvailable } from '../lib/webgl'
 import { setAmbient } from '../three/ambient'
 import { useMuseumStore } from '../store/useMuseumStore'
 import { useUiStore } from '../store/useUiStore'
-import type { Lang } from '../types'
 import { useActiveScene } from '../hooks/useActiveScene'
-import { DonateButton, ExitButton, MapButton, MissionsButton, TourButton } from './ActionButtons'
-import { SearchBox } from './SearchBox'
+import { ExitButton } from './ActionButtons'
 
 const seg =
   'rounded-full border border-white/25 px-4 py-1.5 text-sm font-medium text-slate-100 hover:bg-white/10 aria-pressed:border-future aria-pressed:bg-future aria-pressed:text-night disabled:opacity-40'
@@ -46,7 +44,7 @@ export function SettingsPanel() {
 
 function Panel() {
   const t = useT()
-  const { language, setLanguage, readableMode, setReadableMode, reducedMotion, setReducedMotion } =
+  const { readableMode, setReadableMode, reducedMotion, setReducedMotion } =
     useMuseumStore()
   const { view, setView, sound, setSound, setSettingsOpen } = useUiStore()
   const [confirming, setConfirming] = useState(false)
@@ -91,27 +89,11 @@ function Panel() {
           </button>
         </div>
 
-        {/* On small screens the top bar is collapsed into this menu */}
-        <div className="md:hidden">
-          <h3 className={h}>{t.searchLabel}</h3>
-          <SearchBox onPick={close} />
-          <div className="mt-3 flex flex-wrap gap-2" data-close-on-click>
-            {scene === 'hall' && <TourButton />}
-            {scene === 'hall' && <DonateButton />}
-            {scene === 'hall' && <MapButton />}
-            <MissionsButton />
-            {scene === 'hall' && <ExitButton />}
+        {scene === 'hall' && (
+          <div className="mb-2 flex flex-wrap gap-2 md:hidden" data-close-on-click>
+            <ExitButton />
           </div>
-        </div>
-
-        <h3 className={h}>{t.language}</h3>
-        <div role="group" aria-label={t.language} className="flex gap-2">
-          {(['fr', 'en'] as Lang[]).map((l) => (
-            <button key={l} type="button" className={seg} aria-pressed={language === l} onClick={() => setLanguage(l)}>
-              <span lang={l}>{l === 'fr' ? 'Français' : 'English'}</span>
-            </button>
-          ))}
-        </div>
+        )}
 
         <h3 className={h}>{t.settingsDisplay}</h3>
         <div role="group" aria-label={t.settingsDisplay} className="flex flex-wrap gap-2">

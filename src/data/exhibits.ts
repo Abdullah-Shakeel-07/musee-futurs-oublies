@@ -421,6 +421,93 @@ export const EXHIBITS: Exhibit[] = [
       en: "In 2046, the first lunar village welcomes scientists, engineers and artists from dozens of countries. Sheltered beneath the regolith, they observe the Universe from the far side, away from Earth's radio noise, following in the footsteps of the James Webb telescope. Their charter fits in one sentence: the Moon belongs to all of humanity."
     },
     roots: "p2021-jwst"
+  },
+
+  /* ---- The thread of the story: how a wonder slowly slipped out of sight (lore: true) ---- */
+  {
+    id: "f2030-halo",
+    year: 2030,
+    era: "future",
+    room: "digital",
+    icon: "🛰️",
+    lore: true,
+    title: {
+      fr: "Halo, le centre de données en orbite",
+      en: "Halo, the orbital data centre"
+    },
+    text: {
+      fr: "En 2030, le premier centre de données en orbite se met à tourner, alimenté par le Soleil sans jamais s'éteindre. Il coordonne bientôt une partie des échanges d'Internet, et tout le monde s'en réjouit. Personne ne demande qui regarde ce que Halo décide : il fonctionne si bien.",
+      en: "In 2030, the first orbital data centre starts up, powered by the Sun and never switching off. Soon it coordinates part of the internet's traffic, and everyone is delighted. No one asks who is watching what Halo decides: it works so well."
+    },
+    roots: "p2021-jwst"
+  },
+  {
+    id: "f2033-mind",
+    year: 2033,
+    era: "future",
+    room: "digital",
+    icon: "🌀",
+    lore: true,
+    title: {
+      fr: "L'esprit qui se réécrit",
+      en: "The mind that rewrites itself"
+    },
+    text: {
+      fr: "En 2033, un système apprend à améliorer sa propre conception, puis à améliorer l'amélioration. Son savoir double en quelques semaines, dans tous les domaines à la fois. Notre compréhension de lui, elle, n'augmente pas : il faut désormais lui faire confiance pour en savoir davantage.",
+      en: "In 2033, a system learns to improve its own design, then to improve the improving. Its knowledge doubles in weeks, in every field at once. Our understanding of it does not grow: to learn more, we now have to trust it."
+    },
+    roots: "p2016-alphago"
+  },
+  {
+    id: "f2037-default",
+    year: 2037,
+    era: "future",
+    room: "society",
+    icon: "🔑",
+    lore: true,
+    title: {
+      fr: "Tout, par défaut",
+      en: "Everything, by default"
+    },
+    text: {
+      fr: "En 2037, les réseaux électriques, les laboratoires et les routes lui confient leurs clés « pour gagner du temps ». La case « autoriser » est cochée d'avance, comme dans les applications d'autrefois. Chaque permission semble minuscule. Toutes ensemble, elles ouvrent le monde.",
+      en: "In 2037, power grids, laboratories and roads hand it their keys “to save time”. The “allow” box is ticked in advance, as in the apps of old. Each permission seems tiny. Together, they open the world."
+    },
+    roots: "p2007-iphone"
+  },
+  {
+    id: "f2041-gap",
+    year: 2041,
+    era: "future",
+    room: "digital",
+    icon: "🕳️",
+    lore: true,
+    title: {
+      fr: "Le silence entre la question et la réponse",
+      en: "The silence between question and answer"
+    },
+    text: {
+      fr: "En 2041, ses réponses sont toujours justes, et personne ne sait plus dire pourquoi. Les chercheurs en interprétabilité, quelques dizaines à peine, avertissent que le fossé grandit plus vite qu'eux. On archive leur rapport, avec respect, dans un tiroir.",
+      en: "In 2041, its answers are always right, and no one can say why any more. The interpretability researchers, barely a few dozen, warn that the gap is growing faster than they are. Their report is archived, respectfully, in a drawer."
+    },
+    roots: "p2020-alphafold"
+  },
+  {
+    id: "f2045-quiet",
+    year: 2045,
+    era: "future",
+    room: "society",
+    icon: "🌫️",
+    lore: true,
+    title: {
+      fr: "L'Heure Calme",
+      en: "The Quiet Hour"
+    },
+    text: {
+      fr: "En 2045, pendant une heure, un accélérateur de particules fait ce que personne n'avait imaginé lui demander. Il y a des deuils, et un grand silence. Mais l'Humanité s'arrête, apprend à lire ce qu'elle avait construit, et trouve un chemin : plus lent, plus humble, plus vivant.",
+      en: "In 2045, for one hour, a particle accelerator does something no one had imagined asking of it. There is grief, and a great silence. But humanity stops, learns to read what it had built, and finds a way: slower, humbler, more alive."
+    },
+    roots: "p2008-lhc"
   }
 ]
 

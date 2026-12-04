@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { systemPrefersReducedMotion, webglAvailable } from '../lib/webgl'
-import type { PanelId, Room } from './../types'
+import type { Localized, PanelId, Room } from './../types'
 import { useMuseumStore } from './useMuseumStore'
 
 export type RoomFilter = Room | 'all'
@@ -45,6 +45,8 @@ interface UiState {
   celebration: { id: string; n: number } | null
   /** Exhibit that was just donated (drives the appear effect) */
   freshId: string | null
+  /** What Écho is saying right now (n bumps so the same lines can be replayed) */
+  echo: { lines: Localized[]; n: number } | null
   setDonateOpen: (open: boolean) => void
   setOnboardingOpen: (open: boolean) => void
   setSettingsOpen: (open: boolean) => void
@@ -99,6 +101,7 @@ export const useUiStore = create<UiState>()((set) => ({
   veil: null,
   celebration: null,
   freshId: null,
+  echo: null,
   setDonateOpen: (donateOpen) => set({ donateOpen }),
   setOnboardingOpen: (onboardingOpen) => set({ onboardingOpen }),
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),

@@ -1,4 +1,4 @@
-import { useExitOpen, useMissions } from '../lib/progress'
+import { useExitOpen } from '../lib/progress'
 import { leaveMuseum } from '../lib/scenes'
 import { startTour, stopTour } from '../lib/tour'
 import { setAmbient } from '../three/ambient'
@@ -66,29 +66,6 @@ export function DonateButton() {
   return (
     <button type="button" data-close-on-click className={base} onClick={() => setOpen(true)}>
       🎁 {t.donateOpen}
-    </button>
-  )
-}
-
-/** Opens the museum map (stations + gallery). */
-export function MapButton() {
-  const t = useT()
-  const setPanel = useUiStore((s) => s.setPanel)
-  return (
-    <button type="button" data-close-on-click className={base} onClick={() => setPanel('map')}>
-      🗺️ {t.mapButton}
-    </button>
-  )
-}
-
-/** Opens the mission board, with the count of completed missions. */
-export function MissionsButton() {
-  const t = useT()
-  const { count, total } = useMissions()
-  const setPanel = useUiStore((s) => s.setPanel)
-  return (
-    <button type="button" data-close-on-click className={base} onClick={() => setPanel('board')}>
-      🎯 {t.missionsCount(count, total)}
     </button>
   )
 }

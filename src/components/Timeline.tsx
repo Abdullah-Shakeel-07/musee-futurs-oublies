@@ -1,4 +1,5 @@
 import { EXHIBITS } from '../data/exhibits'
+import { inHall } from '../data/hall'
 import { useT } from '../i18n'
 import { useMuseumStore } from '../store/useMuseumStore'
 import { useUiStore } from '../store/useUiStore'
@@ -13,6 +14,7 @@ export function Timeline() {
   const donated = useMuseumStore((s) => s.donated)
 
   const list = [...EXHIBITS, ...donated]
+    .filter((e) => inHall(e.id))
     .filter((e) => filter === 'all' || e.room === filter)
     .sort((a, b) => a.year - b.year || a.id.localeCompare(b.id))
   const past = list.filter((e) => e.era === 'past')

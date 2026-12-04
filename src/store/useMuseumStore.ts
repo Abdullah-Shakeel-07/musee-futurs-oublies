@@ -15,7 +15,8 @@ export const DECAY_STEP = 2
 
 const initialScores = (exhibits: Exhibit[]): Record<string, number> =>
   Object.fromEntries(
-    exhibits.filter((e) => e.era === 'future').map((e) => [e.id, INITIAL_MEMORY]),
+    // the story's own exhibits are always readable: the lore must never be hidden behind a fade
+    exhibits.filter((e) => e.era === 'future').map((e) => [e.id, e.lore ? MAX_MEMORY : INITIAL_MEMORY]),
   )
 
 interface MuseumState {
@@ -45,8 +46,10 @@ interface MuseumState {
   vaultUnlocked: boolean
   introSeen: boolean
   outroSeen: boolean
-  /** Completed mission ids */
+  /** Found memory keys (and optional extras) */
   missions: Record<string, boolean>
+  /** The precaution the visitor chose to carry back to 2026 */
+  safeguard: string | null
 
   setLanguage: (lang: Lang) => void
   setReadableMode: (on: boolean) => void
@@ -68,6 +71,7 @@ interface MuseumState {
   unlockVault: () => void
   setIntroSeen: (v: boolean) => void
   setOutroSeen: (v: boolean) => void
+  setSafeguard: (id: string | null) => void
   /** Marks a mission as done. Returns true if it was not done before. */
   completeMission: (id: string) => boolean
   /** Wipes progress (scores, chips, donations, visits) but keeps settings. */
@@ -81,7 +85,7 @@ const prefersReducedMotion = () =>
 export const useMuseumStore = create<MuseumState>()(
   persist(
     (set, get) => ({
-      language: 'fr',
+      language: 'en',
       readableMode: false,
       reducedMotion: prefersReducedMotion(),
       memory: initialScores(EXHIBITS),
@@ -99,6 +103,7 @@ export const useMuseumStore = create<MuseumState>()(
       introSeen: false,
       outroSeen: false,
       missions: {},
+      safeguard: null,
 
       setLanguage: (language) => set({ language }),
       setReadableMode: (readableMode) => set({ readableMode }),
@@ -144,6 +149,7 @@ export const useMuseumStore = create<MuseumState>()(
       unlockVault: () => set({ vaultUnlocked: true }),
       setIntroSeen: (introSeen) => set({ introSeen }),
       setOutroSeen: (outroSeen) => set({ outroSeen }),
+      setSafeguard: (safeguard) => set({ safeguard }),
       completeMission: (id) => {
         if (get().missions[id]) return false
         set((s) => ({ missions: { ...s.missions, [id]: true } }))
@@ -163,6 +169,7 @@ export const useMuseumStore = create<MuseumState>()(
           introSeen: false,
           outroSeen: false,
           missions: {},
+          safeguard: null,
           read: {},
           done: {},
         }),
@@ -181,6 +188,12 @@ export const useMuseumStore = create<MuseumState>()(
       storage: createJSONStorage(() => localStorage),
       // `read` and `done` are session-only, so it is left out of persistence
       partialize: ({ read: _read, done: _done, ...rest }) => rest,
+      // exhibits added since a visitor's last visit must still get a score
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<MuseumState>
+        // the museum is English-only for now (French text is kept in the data and can come back)
+        return { ...current, ...saved, language: 'en', memory: { ...current.memory, ...saved.memory } }
+      },
     },
   ),
 )

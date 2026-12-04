@@ -3,11 +3,13 @@
 @theme {
   --font-sans: "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
   --font-display: "Orbitron", "Inter", system-ui, sans-serif;
-  --color-night: #0b0d1a;
-  --color-ink: #151833;
-  --color-past: #f5c26b;
-  --color-future: #7dd3fc;
-  --color-memory: #c4b5fd;
+  /* museum palette: deep violet, purple, lavender, cyan, amber */
+  --color-night: #211936;
+  --color-ink: #2a2045;
+  --color-purple: #48316f;
+  --color-past: #ffad63;
+  --color-future: #35d8d0;
+  --color-memory: #a78bfa;
 }
 
 html {

@@ -1,28 +1,19 @@
 import { MISSIONS, MISSIONS_FOR_EXIT } from '../data/missions'
+import { KEY_IDS } from '../data/story'
 import { useMuseumStore } from '../store/useMuseumStore'
 
-const averageOf = (memory: Record<string, number>) => {
-  const values = Object.values(memory)
-  return values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length) : 0
-}
+const keysFound = (missions: Record<string, boolean>) => KEY_IDS.filter((id) => missions[id]).length
 
-/** Average memory of all future exhibits, 0–100. */
-export function useAverageMemory(): number {
-  return averageOf(useMuseumStore((s) => s.memory))
-}
-
-/** The exit portal opens at 90% memory OR when enough missions are done. */
+/** The way to the final archive opens once the three memory keys are found. */
 export function isExitOpen(s = useMuseumStore.getState()): boolean {
-  return averageOf(s.memory) >= 90 || Object.keys(s.missions).length >= MISSIONS_FOR_EXIT
+  return keysFound(s.missions) >= MISSIONS_FOR_EXIT
 }
 
 export function useExitOpen(): boolean {
-  const memory = useMuseumStore((s) => s.memory)
-  const done = useMuseumStore((s) => Object.keys(s.missions).length)
-  return averageOf(memory) >= 90 || done >= MISSIONS_FOR_EXIT
+  return useMuseumStore((s) => keysFound(s.missions) >= MISSIONS_FOR_EXIT)
 }
 
-/** Missions with their state, plus the number completed. */
+/** The memory keys with their state, plus the number found. */
 export function useMissions() {
   const done = useMuseumStore((s) => s.missions)
   const list = MISSIONS.map((mission) => ({ mission, done: !!done[mission.id] }))

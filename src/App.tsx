@@ -1,23 +1,22 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
-import { DonateButton, ExitButton, MapButton, MissionsButton, TourButton } from './components/ActionButtons'
+import { ExitButton } from './components/ActionButtons'
+import { Echo } from './components/Echo'
 import { DonateModal } from './components/DonateModal'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { LiveRegion } from './components/LiveRegion'
 import { LoadingScreen } from './components/LoadingScreen'
-import { MemoryMeter } from './components/MemoryMeter'
 import { NotFound } from './components/NotFound'
 import { Onboarding } from './components/Onboarding'
 import { PortalFlash } from './components/PortalFlash'
-import { RoomFilters } from './components/RoomFilters'
-import { SearchBox } from './components/SearchBox'
 import { SettingsPanel } from './components/SettingsPanel'
 import { Timeline } from './components/Timeline'
 import { TourBar } from './components/TourBar'
 import { EntranceUI } from './components/scenes/EntranceUI'
 import { LobbyUI } from './components/scenes/LobbyUI'
-import { MissionCelebration } from './components/scenes/MissionCelebration'
+import { ArchiveUI } from './components/scenes/ArchiveUI'
+import { KeysRow } from './components/Keys'
 import { OutroUI } from './components/scenes/OutroUI'
 import { PanelHost } from './components/scenes/PanelHost'
 import { SceneFade } from './components/scenes/SceneFade'
@@ -35,8 +34,6 @@ import { useUiStore } from './store/useUiStore'
 // three.js is only downloaded when the 3D museum is shown
 const MuseumScene = lazy(() => import('./three/MuseumScene'))
 
-const DECAY_INTERVAL_MS = 30_000
-
 /** The main hall in the accessible view: same exhibits, stations and missions as the 3D hall. */
 function HallPage2D() {
   const t = useT()
@@ -49,15 +46,11 @@ function HallPage2D() {
         {t.skip}
       </a>
       <Header />
-      <MemoryMeter />
+      <div className="mx-auto mb-4 flex max-w-3xl justify-center px-5">
+        <KeysRow />
+      </div>
       <main id="main" tabIndex={-1} className="outline-none">
-        <RoomFilters />
-        <div className="mx-auto -mt-2 mb-6 flex max-w-3xl flex-wrap items-center justify-center gap-2 px-5">
-          <SearchBox className="w-full max-w-xs" />
-          <TourButton />
-          <DonateButton />
-          <MapButton />
-          <MissionsButton />
+        <div className="mx-auto -mt-2 mb-6 flex max-w-3xl justify-center px-5">
           <ExitButton />
         </div>
         <StationList />
@@ -78,6 +71,8 @@ function Page2D() {
       return <StairsUI />
     case 'lobby':
       return <LobbyUI />
+    case 'archive':
+      return <ArchiveUI />
     case 'outro':
       return <OutroUI />
     default:
@@ -91,7 +86,6 @@ function Museum() {
   const view = useUiStore((s) => s.view)
   const language = useMuseumStore((s) => s.language)
   const readableMode = useMuseumStore((s) => s.readableMode)
-  const decay = useMuseumStore((s) => s.decay)
 
   useEffect(() => {
     const root = document.documentElement
@@ -112,12 +106,6 @@ function Museum() {
   useDeepLink()
   useMissionWatcher()
   useTimeSpent()
-
-  // Time is running out: memories fade every 30 seconds
-  useEffect(() => {
-    const id = window.setInterval(decay, DECAY_INTERVAL_MS)
-    return () => window.clearInterval(id)
-  }, [decay])
 
   return (
     <MotionConfig reducedMotion={off ? 'always' : 'user'}>
@@ -144,7 +132,7 @@ function Museum() {
       <SettingsPanel />
       <PanelHost />
       <PortalFlash />
-      <MissionCelebration />
+      <Echo />
       <SceneFade />
       <LiveRegion />
     </MotionConfig>

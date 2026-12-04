@@ -29,6 +29,8 @@ export function ExhibitFrame({ placed }: { placed: Placed }) {
   const readable = useMuseumStore((s) => s.readableMode)
   const score = useMuseumStore((s) => s.memory[exhibit.id] ?? INITIAL_MEMORY)
   const filter = useUiStore((s) => s.filter)
+  // story exhibits glow amber until they have been read, so the player knows where the thread is
+  const hint = useMuseumStore((s) => !!exhibit.lore && !s.missions.pattern && !s.visited[exhibit.id])
   const active = useUiStore((s) => s.focusedId === exhibit.id || s.openId === exhibit.id)
   const motionOff = useMotionOff()
   const t = useT()
@@ -83,9 +85,10 @@ export function ExhibitFrame({ placed }: { placed: Placed }) {
     const dim = dimmed ? 0.12 : 1
     const alpha = (fx ? 0.28 + 0.72 * c : 1) * flicker * dim
     const intensity =
-      (isFuture ? 0.5 + 1.2 * c : 1.4) * (1 + glow.current * 0.9) * (dimmed ? 0.3 : 1)
+      (isFuture ? 0.5 + 1.2 * c : 1.4) * (1 + glow.current * 0.9 + (hint && !motionOff ? 0.35 + 0.3 * Math.sin(t * 2.4) : hint ? 0.5 : 0)) * (dimmed ? 0.3 : 1)
 
     tmp.copy(base).lerp(GREY, fx ? low : 0)
+    if (hint) tmp.set('#ffc857')
     if (border.current) {
       border.current.color.copy(tmp).multiplyScalar(intensity)
       border.current.opacity = alpha

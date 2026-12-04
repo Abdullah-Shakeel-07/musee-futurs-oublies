@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { EXHIBITS } from '../../data/exhibits'
-import { MISSIONS } from '../../data/missions'
-import { RESTORE_LEVEL } from '../../data/missions'
+import { KEY_IDS, SAFEGUARDS, UI } from '../../data/story'
 import { useT } from '../../i18n'
 import { calmMotion, goScene, resetAll } from '../../lib/scenes'
 import { shareOrCopy } from '../../lib/share'
@@ -17,7 +16,7 @@ export function OutroUI() {
   const [p, setP] = useState(0)
   const [confirm, setConfirm] = useState(false)
   const [fallbackUrl, setFallbackUrl] = useState<string | null>(null)
-  const { memory, visited, missions, timeSpent, donated, setOutroSeen } = useMuseumStore()
+  const { visited, missions, timeSpent, donated, safeguard, language: lang, setOutroSeen } = useMuseumStore()
   const announce = useUiStore((s) => s.announce)
   const title = useRef<HTMLHeadingElement>(null)
   const finished = p >= 1
@@ -57,11 +56,9 @@ export function OutroUI() {
   }, [finished])
 
   const total = EXHIBITS.length + donated.length
-  const saved = Object.values(memory).filter((v) => v >= RESTORE_LEVEL).length
   const stats: [string, string][] = [
-    [t.sumMemories, `${saved} / ${Object.keys(memory).length}`],
+    [t.sumMissions, `${KEY_IDS.filter((id) => missions[id]).length} / ${KEY_IDS.length}`],
     [t.sumVisited, `${Object.keys(visited).length} / ${total}`],
-    [t.sumMissions, `${Object.keys(missions).length} / ${MISSIONS.length}`],
     [t.sumTime, t.duration(timeSpent)],
   ]
 
@@ -91,9 +88,14 @@ export function OutroUI() {
             {t.outroTitle}
           </h1>
           <p className="mt-3 text-base leading-relaxed text-slate-100 sm:text-lg">{t.outroText}</p>
+          {safeguard && (
+            <p className="mt-4 text-sm text-memory">
+              {UI.carried[lang]} : <span className="font-semibold text-white">« {SAFEGUARDS.find((s) => s.id === safeguard)?.text[lang]} »</span>
+            </p>
+          )}
 
           <h2 className="mt-5 text-xs font-semibold tracking-widest text-memory uppercase">{t.outroSummary}</h2>
-          <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <dl className="mt-2 grid grid-cols-3 gap-2">
             {stats.map(([label, value]) => (
               <div key={label} className="rounded-xl border border-white/15 bg-white/[0.04] px-2 py-3">
                 <dd className="font-display text-lg font-bold text-white">{value}</dd>

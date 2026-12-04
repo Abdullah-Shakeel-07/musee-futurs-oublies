@@ -1,10 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useModal } from '../hooks/useModal'
-import { useActiveScene } from '../hooks/useActiveScene'
 import { useMotionOff } from '../hooks/useMotionOff'
 import { useT } from '../i18n'
-import { initialDeepLink } from '../lib/deeplink'
 import { useMuseumStore } from '../store/useMuseumStore'
 import { useUiStore } from '../store/useUiStore'
 
@@ -13,16 +11,7 @@ const ICONS = ['🕰️', '🧭', '💭']
 /** Opens by itself once (after the intro in 3D), and again from the "?" button. */
 export function Onboarding() {
   const open = useUiStore((s) => s.onboardingOpen)
-  const scene = useActiveScene()
-  const onboarded = useMuseumStore((s) => s.onboarded)
-
-  useEffect(() => {
-    // visitors arriving through a shared exhibit link go straight to it
-    if (!onboarded && !initialDeepLink && !open && scene === 'hall') {
-      useUiStore.getState().setOnboardingOpen(true)
-    }
-  }, [onboarded, open, scene])
-
+  // The help slides open only from the "?" button: nothing pops up on its own.
   return open ? <Slides /> : null
 }
 

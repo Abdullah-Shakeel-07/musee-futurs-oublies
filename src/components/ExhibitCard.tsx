@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { EXHIBITS, getExhibit } from '../data/exhibits'
+import { inHall } from '../data/hall'
 import { glitch } from '../lib/glitch'
 import { goToExhibit } from '../lib/navigate'
 import { exhibitUrl } from '../lib/deeplink'
@@ -42,7 +43,7 @@ export function ExhibitCard({ exhibit, detail = false }: { exhibit: Exhibit; det
   const root = exhibit.roots ? getExhibit(exhibit.roots) : undefined
   // past exhibits: the futures that grew from them
   const children = !isFuture
-    ? [...EXHIBITS, ...donated].filter((e) => e.roots === exhibit.id)
+    ? [...EXHIBITS, ...donated].filter((e) => e.roots === exhibit.id && inHall(e.id))
     : []
 
   const [expanded, setExpanded] = useState(false)

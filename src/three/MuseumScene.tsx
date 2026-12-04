@@ -7,8 +7,10 @@ import { useMotionOff } from '../hooks/useMotionOff'
 import { useActiveScene } from '../hooks/useActiveScene'
 import { EntranceUI } from '../components/scenes/EntranceUI'
 import { LobbyUI } from '../components/scenes/LobbyUI'
+import { ArchiveUI } from '../components/scenes/ArchiveUI'
 import { OutroUI } from '../components/scenes/OutroUI'
 import { StairsUI } from '../components/scenes/StairsUI'
+import { inHall } from '../data/hall'
 import { useT } from '../i18n'
 import { useMuseumStore } from '../store/useMuseumStore'
 import { isModalOpen, useUiStore } from '../store/useUiStore'
@@ -17,12 +19,11 @@ import { ExhibitOverlay } from './ExhibitOverlay'
 import { Hud } from './Hud'
 import { layoutExhibits, type Placed } from './layout'
 import { HallAccess } from './HallAccess'
-import { clearFocus, nav, railBy } from './nav'
-import { EntranceScene } from './scenes/EntranceScene'
-import { HallScene } from './scenes/HallScene'
-import { LobbyScene } from './scenes/LobbyScene'
+import { cine } from './cine'
+import { clearFocus, nav } from './nav'
+import { lookBy, walk, walkBy } from './scenes/promenade'
+import { ArrivalWorld } from './scenes/ArrivalWorld'
 import { OutroScene } from './scenes/OutroScene'
-import { StairsScene } from './scenes/StairsScene'
 
 /** If anything in the 3D scene crashes, fall back to the 2D view instead of a blank page. */
 class SceneBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
@@ -50,7 +51,6 @@ const inField = (e: KeyboardEvent) =>
 
 export default function MuseumScene() {
   const t = useT()
-  const lang = useMuseumStore((s) => s.language)
   const donated = useMuseumStore((s) => s.donated)
   const motionOff = useMotionOff()
   const setView = useUiStore((s) => s.setView)
@@ -58,10 +58,13 @@ export default function MuseumScene() {
   const introDone = useUiStore((s) => s.introDone)
   const scene = useActiveScene()
   const readable = useMuseumStore((s) => s.readableMode)
-  const currentYear = useUiStore((s) => s.currentYear)
-  const focusedId = useUiStore((s) => s.focusedId)
 
-  const placed: Placed[] = useMemo(() => layoutExhibits([...EXHIBITS, ...donated]), [donated])
+  // the hall shows six exhibits only (see data/hall.ts)
+  const placed: Placed[] = useMemo(() => layoutExhibits([...EXHIBITS, ...donated]).filter((p) => inHall(p.exhibit.id)), [donated])
+  // keyboard focus on an exhibit button tells the camera where to look
+  useLayoutEffect(() => {
+    nav.placed = new Map(placed.map((p) => [p.exhibit.id, p]))
+  }, [placed])
   const [ready, setReady] = useState(false)
   const [visible, setVisible] = useState(() => !document.hidden)
   const wrap = useRef<HTMLDivElement>(null)
@@ -79,49 +82,55 @@ export default function MuseumScene() {
     return () => document.removeEventListener('visibilitychange', onVis)
   }, [])
 
-  // Scroll wheel / trackpad / touch drag / keys move the camera along the rail
+  // In the hall: scroll / swipe / up-down keys walk the promenade; a sideways drag (or A / D) looks around
   useEffect(() => {
     const el = wrap.current
-    if (!el) return
+    if (!el || scene !== 'hall') return
     const locked = () => {
       const u = useUiStore.getState()
-      return scene !== 'hall' || !nav.introDone || u.openId !== null || u.tourActive || isModalOpen(u)
+      return !!u.openId || isModalOpen(u) || cine.archiveOpening
+    }
+    const walkOn = (ds: number) => {
+      clearFocus()
+      walkBy(ds)
     }
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
       if (locked()) return
-      railBy(-(e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY) * 0.012)
+      walkOn((e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY) * 0.008)
     }
     let dragging = false
+    let axis: 'x' | 'y' | null = null
+    let lastX = 0
     let lastY = 0
+    let startX = 0
     let startY = 0
-    let samples: { y: number; t: number }[] = []
     const onDown = (e: PointerEvent) => {
       dragging = true
+      axis = null
+      lastX = startX = e.clientX
       lastY = startY = e.clientY
       nav.dragged = false
-      nav.velocity = 0
-      samples = [{ y: e.clientY, t: performance.now() }]
     }
     const onMove = (e: PointerEvent) => {
       if (!dragging) return
-      if (Math.abs(e.clientY - startY) > 6) nav.dragged = true
+      const dx = e.clientX - lastX
       const dy = e.clientY - lastY
+      lastX = e.clientX
       lastY = e.clientY
-      if (nav.dragged && !locked()) railBy(dy * 0.05) // swipe up = go forward
-      const now = performance.now()
-      samples.push({ y: e.clientY, t: now })
-      samples = samples.filter((p) => now - p.t < 120)
+      if (!axis) {
+        const ax = Math.abs(e.clientX - startX)
+        const ay = Math.abs(e.clientY - startY)
+        if (Math.max(ax, ay) < 6) return
+        axis = ax > ay ? 'x' : 'y'
+        nav.dragged = true
+      }
+      if (locked()) return
+      if (axis === 'x') lookBy(dx * 0.005)
+      else walkOn(-dy * 0.03) // swipe up = walk on
     }
     const onUp = () => {
-      // keep gliding after a swipe (not with reduced motion)
-      if (dragging && nav.dragged && !locked() && samples.length > 1 && !useMuseumStore.getState().reducedMotion) {
-        const a = samples[0]
-        const b = samples[samples.length - 1]
-        const dt = (b.t - a.t) / 1000
-        if (dt > 0 && performance.now() - b.t < 80) nav.velocity = Math.max(-30, Math.min(30, ((b.y - a.y) / dt) * 0.05))
-      }
       dragging = false
       window.setTimeout(() => (nav.dragged = false), 60)
     }
@@ -133,17 +142,19 @@ export default function MuseumScene() {
 
     const setKey = (down: boolean) => (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || inField(e)) return
-      if (locked()) return
+      if (down && locked()) return
       const k = e.key.toLowerCase()
-      if (k === 'arrowup' || k === 'w') nav.keys.fwd = down
-      else if (k === 'arrowdown' || k === 's') nav.keys.back = down
+      if (k === 'arrowup' || k === 'w') walk.keys.fwd = down
+      else if (k === 'arrowdown' || k === 's') walk.keys.back = down
+      else if (k === 'a') walk.keys.left = down
+      else if (k === 'd') walk.keys.right = down
       else return
       if (down) clearFocus()
       e.preventDefault()
     }
     const kd = setKey(true)
     const ku = setKey(false)
-    const reset = () => (nav.keys.fwd = nav.keys.back = false)
+    const reset = () => (walk.keys.fwd = walk.keys.back = walk.keys.left = walk.keys.right = false)
     window.addEventListener('keydown', kd)
     window.addEventListener('keyup', ku)
     window.addEventListener('blur', reset)
@@ -156,6 +167,7 @@ export default function MuseumScene() {
       window.removeEventListener('keydown', kd)
       window.removeEventListener('keyup', ku)
       window.removeEventListener('blur', reset)
+      reset()
     }
   }, [scene])
 
@@ -164,20 +176,6 @@ export default function MuseumScene() {
     if (ready && introDone && scene === 'hall') announce(t.welcome3d, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, introDone])
-
-  // Announce the year and the exhibit in front of the camera once movement settles
-  useEffect(() => {
-    if (!ready || !introDone || scene !== 'hall' || focusedId) return // a focused button already speaks for itself
-    const id = window.setTimeout(() => {
-      const near = placed.find((p) => Math.abs(p.z - nav.z) < 2.6)
-      announce(
-        near ? `${t.yearIs(currentYear)} — ${near.exhibit.title[lang]}` : t.yearIs(currentYear),
-        true,
-      )
-    }, 1100)
-    return () => window.clearTimeout(id)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentYear, focusedId])
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-night">
@@ -194,13 +192,12 @@ export default function MuseumScene() {
           >
             {/* Waits for the font and builds the whole scene before showing it */}
             <SuspenseInCanvas>
-              {scene === 'entrance' && <EntranceScene motionOff={motionOff} />}
-              {scene === 'stairs' && <StairsScene motionOff={motionOff} />}
-              {scene === 'lobby' && <LobbyScene motionOff={motionOff} />}
-              {scene === 'hall' && <HallScene placed={placed} motionOff={motionOff} />}
-              {scene === 'outro' && <OutroScene motionOff={motionOff} />}
+              {/* entrance, stairs and lobby are one connected place, mounted once */}
+              {(scene === 'entrance' || scene === 'stairs' || scene === 'lobby' || scene === 'hall') && <ArrivalWorld scene={scene} motionOff={motionOff} />}
+              {(scene === 'outro' || scene === 'archive') && <OutroScene motionOff={motionOff} />}
               <Ready onReady={() => setReady(true)} />
-              {/* One bloom setup for the whole story */}
+              {/* Bloom only for the scenes that have not moved to the diorama look yet */}
+              {(scene === 'archive' || scene === 'outro') && (
               <EffectComposer multisampling={0}>
                 <Bloom
                   mipmapBlur
@@ -210,6 +207,7 @@ export default function MuseumScene() {
                 />
                 <Vignette eskil={false} offset={0.25} darkness={0.75} />
               </EffectComposer>
+              )}
             </SuspenseInCanvas>
           </Canvas>
         </SceneBoundary>
@@ -218,10 +216,11 @@ export default function MuseumScene() {
       {scene === 'entrance' && <EntranceUI />}
       {scene === 'stairs' && <StairsUI />}
       {scene === 'lobby' && <LobbyUI />}
+      {scene === 'archive' && <ArchiveUI />}
       {scene === 'outro' && <OutroUI />}
       {scene === 'hall' && (
         <>
-          <Hud placed={placed} />
+          <Hud />
           <HallAccess />
           <AccessibleList placed={placed} />
           <ExhibitOverlay />

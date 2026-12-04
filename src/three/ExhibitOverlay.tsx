@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { EXHIBITS } from '../data/exhibits'
+import { inHall } from '../data/hall'
 import { ExhibitCard } from '../components/ExhibitCard'
 import { useT } from '../i18n'
 import { useMuseumStore } from '../store/useMuseumStore'
@@ -59,7 +60,7 @@ export function ExhibitOverlay() {
   if (!exhibit) return null
 
   // previous / next in year order (independent of the room filter)
-  const ordered = [...EXHIBITS, ...donated].sort((a, b) => a.year - b.year || a.id.localeCompare(b.id))
+  const ordered = [...EXHIBITS, ...donated].filter((e) => inHall(e.id)).sort((a, b) => a.year - b.year || a.id.localeCompare(b.id))
   const idx = ordered.findIndex((e) => e.id === exhibit.id)
   const prev = idx > 0 ? ordered[idx - 1] : undefined
   const next = idx < ordered.length - 1 ? ordered[idx + 1] : undefined
