@@ -32,7 +32,7 @@ export function goScene(next: Scene, veil: 'dark' | 'light' = 'dark') {
     () => {
       stopTour()
       useMuseumStore.getState().setScene(next)
-      useUiStore.setState({ landed: true, panel: null, openId: null, focusedId: null })
+      useUiStore.setState({ landed: true, panel: null, echoOpen: false, openId: null, focusedId: null })
       resetCine()
       nav.exiting = false
       useUiStore.getState().announce(t().sceneAnnounce(t().sceneNames[next]), true)
@@ -95,7 +95,7 @@ export function resetAll() {
   useMuseumStore.getState().resetVisit()
   resetCine()
   nav.exiting = false
-  useUiStore.setState({ openId: null, focusedId: null, panel: null, landed: false, veil: null })
+  useUiStore.setState({ openId: null, focusedId: null, panel: null, landed: false, veil: null, echoOpen: false, echoPulse: false, echoBubble: null, echoChat: [], explainedId: null })
   useUiStore.getState().announce(t().resetDone)
 }
 

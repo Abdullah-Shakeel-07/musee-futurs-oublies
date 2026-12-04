@@ -5,6 +5,7 @@ import { playSweep } from '../../three/ambient'
 import { cine } from '../../three/cine'
 import { useMuseumStore } from '../../store/useMuseumStore'
 import { useUiStore } from '../../store/useUiStore'
+import { EchoGlyph } from '../echo/EchoGlyph'
 import { Stage, stagePanel } from './Stage'
 
 /** Scene 1 — the landing page: the story in one line, "Enter", and "Continue" if there is progress. */
@@ -70,6 +71,10 @@ export function EntranceUI() {
             className="mt-1 w-full max-w-xs rounded-lg border border-white/30 bg-ink px-3 py-2 text-center text-white placeholder:text-slate-400"
           />
         </form>
+        <p className="mt-3 flex items-center justify-center gap-2 text-sm text-slate-200">
+          <EchoGlyph size={28} still />
+          <span>{t.echo.entranceLine}</span>
+        </p>
         <p aria-live="polite" className="mt-2 min-h-5 text-sm text-memory">{opening ? t.doorsOpening : ''}</p>
 
         <div className="mt-5 flex flex-col items-center gap-3">

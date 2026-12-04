@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { DonateButton, ExitButton, JournalButton, MapButton, TourButton } from './components/ActionButtons'
+import { EchoHost } from './components/echo/EchoHost'
 import { DonateModal } from './components/DonateModal'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
@@ -147,6 +148,7 @@ function Museum() {
       <Onboarding />
       <SettingsPanel />
       <PanelHost />
+      <EchoHost />
       <PortalFlash />
       <FragmentFlash />
       <SceneFade />

@@ -1,6 +1,7 @@
 import { useId, useRef, type ReactNode } from 'react'
 import { useModal } from '../../hooks/useModal'
 import { useT } from '../../i18n'
+import { useUiStore } from '../../store/useUiStore'
 
 /** Accessible dialog used by every panel: focus trap, Esc to close, focus returned. */
 export function PanelShell({
@@ -9,19 +10,25 @@ export function PanelShell({
   onClose,
   children,
   initial,
+  isEcho = false,
 }: {
   title: string
   icon?: string
   onClose: () => void
   children: ReactNode
   initial?: string
+  /** ÉCHO's own dialog (it may open on top of a game dialog, which is then suspended) */
+  isEcho?: boolean
 }) {
   const t = useT()
   const id = useId()
   const ref = useRef<HTMLDivElement>(null)
-  useModal(ref, onClose, initial)
+  // a game dialog stays mounted (its state is kept) while ÉCHO is open on top of it
+  const suspended = useUiStore((u) => u.echoOpen) && !isEcho
+  useModal(ref, onClose, initial, !suspended)
   return (
     <div
+      style={suspended ? { display: 'none' } : undefined}
       className="fixed inset-0 z-[55] flex items-end justify-center bg-black/60 sm:items-center sm:p-4"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >

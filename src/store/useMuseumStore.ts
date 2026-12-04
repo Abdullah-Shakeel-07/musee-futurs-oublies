@@ -54,6 +54,10 @@ interface MuseumState {
   lastDiscoveryId?: string
   /** Optional first name typed on the entrance ('' = default) */
   playerName: string
+  /** ÉCHO has greeted the visitor (first line shown) */
+  echoGreeted: boolean
+  /** No proactive ÉCHO bubbles */
+  echoSilent: boolean
 
   setLanguage: (lang: Lang) => void
   setReadableMode: (on: boolean) => void
@@ -81,6 +85,8 @@ interface MuseumState {
   setActivity: (a: Activity | null, puzzleId?: string) => void
   useHint: (puzzleId: string) => void
   setPlayerName: (name: string) => void
+  setEchoGreeted: (v: boolean) => void
+  setEchoSilent: (v: boolean) => void
   /** Wipes progress (scores, chips, donations, visits) but keeps settings. */
   resetVisit: () => void
 }
@@ -120,6 +126,8 @@ export const useMuseumStore = create<MuseumState>()(
       hintsUsed: {},
       lastDiscoveryId: undefined,
       playerName: '',
+      echoGreeted: false,
+      echoSilent: false,
 
       setLanguage: (language) => set({ language }),
       setReadableMode: (readableMode) => set({ readableMode }),
@@ -180,6 +188,8 @@ export const useMuseumStore = create<MuseumState>()(
       useHint: (puzzleId) =>
         set((s) => ({ hintsUsed: { ...s.hintsUsed, [puzzleId]: (s.hintsUsed[puzzleId] ?? 0) + 1 } })),
       setPlayerName: (playerName) => set({ playerName: playerName.trim().slice(0, 24) }),
+      setEchoGreeted: (echoGreeted) => set({ echoGreeted }),
+      setEchoSilent: (echoSilent) => set({ echoSilent }),
       resetVisit: () =>
         set({
           memory: initialScores(EXHIBITS),
@@ -200,6 +210,7 @@ export const useMuseumStore = create<MuseumState>()(
           hintsUsed: {},
           lastDiscoveryId: undefined,
           playerName: '',
+          echoGreeted: false,
           read: {},
           done: {},
         }),

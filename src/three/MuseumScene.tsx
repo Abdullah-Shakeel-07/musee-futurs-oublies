@@ -19,6 +19,7 @@ import { layoutExhibits, type Placed } from './layout'
 import { HallAccess } from './HallAccess'
 import { clearFocus, nav, railBy } from './nav'
 import { EntranceScene } from './scenes/EntranceScene'
+import { EchoLight } from './EchoLight'
 import { HallScene } from './scenes/HallScene'
 import { LobbyScene } from './scenes/LobbyScene'
 import { OutroScene } from './scenes/OutroScene'
@@ -198,6 +199,7 @@ export default function MuseumScene() {
               {scene === 'stairs' && <StairsScene motionOff={motionOff} />}
               {scene === 'lobby' && <LobbyScene motionOff={motionOff} />}
               {scene === 'hall' && <HallScene placed={placed} motionOff={motionOff} />}
+              {(scene === 'lobby' || scene === 'hall') && <EchoLight motionOff={motionOff} />}
               {scene === 'outro' && <OutroScene motionOff={motionOff} />}
               <Ready onReady={() => setReady(true)} />
               {/* One bloom setup for the whole story */}

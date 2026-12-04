@@ -105,3 +105,52 @@ export const FRAGMENTS: NarrativeFragment[] = [
     spoilerLevel: 2,
   },
 ]
+
+/** Progressive hints (level 1 = nudge, level 3 = nearly the answer) per puzzle / activity. */
+export interface PuzzleHints {
+  puzzleId: 'vault' | 'gallery' | 'wall' | 'salon' | 'terminal'
+  hints: [Localized, Localized, Localized]
+}
+
+export const HINTS: PuzzleHints[] = [
+  {
+    puzzleId: 'vault',
+    hints: [
+      { fr: 'Le coffre du hall d’accueil attend un geste de ta part.', en: 'The vault in the lobby is waiting for something from you.' },
+      { fr: 'Approche-toi du coffre et examine-le : une épreuve se cache derrière.', en: 'Go up to the vault and examine it: a trial hides behind it.' },
+      { fr: 'Si l’épreuve te bloque, le pass visiteur ouvre le coffre sans rien perdre.', en: 'If the trial blocks you, the visitor pass opens the vault at no cost.' },
+    ],
+  },
+  {
+    puzzleId: 'gallery',
+    hints: [
+      { fr: 'Les souvenirs de la galerie reviennent quand on s’en occupe.', en: 'The gallery memories come back when you tend to them.' },
+      { fr: 'Ouvre une exposition du futur et lis-la, écoute-la ou réponds au quiz.', en: 'Open a future exhibit and read it, listen to it or answer its quiz.' },
+      { fr: 'Restaure deux souvenirs du futur : le fragment de la galerie apparaîtra.', en: 'Restore two future memories: the gallery fragment will appear.' },
+    ],
+  },
+  {
+    puzzleId: 'wall',
+    hints: [
+      { fr: 'Le mur n’est pas aussi solide qu’il en a l’air.', en: 'The wall is not as solid as it looks.' },
+      { fr: 'Il suffit de frapper : quelques coups devraient le fissurer.', en: 'Just strike it: a few blows should crack it.' },
+      { fr: 'Trois coups, et le mur cède.', en: 'Three blows, and the wall gives way.' },
+    ],
+  },
+  {
+    puzzleId: 'salon',
+    hints: [
+      { fr: 'Ici, le hasard est moins hasardeux qu’il n’y paraît.', en: 'Here, chance is less random than it seems.' },
+      { fr: 'Aucune carte n’est piégée : tu ne peux pas te tromper.', en: 'No card is a trap: you cannot get it wrong.' },
+      { fr: 'Choisis n’importe quelle carte.', en: 'Pick any card.' },
+    ],
+  },
+  {
+    puzzleId: 'terminal',
+    hints: [
+      { fr: 'Le terminal garde un message pour qui sait demander.', en: 'The terminal keeps a message for whoever asks.' },
+      { fr: 'Regarde la commande affichée à l’écran : elle est là pour être lancée.', en: 'Look at the command on screen: it is there to be run.' },
+      { fr: 'Appuie sur « Lancer archives --open ».', en: 'Press “Run archives --open”.' },
+    ],
+  },
+]

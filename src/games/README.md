@@ -23,3 +23,7 @@ Everything a challenge needs lives in **this folder**. You should not have to to
 - No external assets (royalty-free only). Styling: Tailwind classes, dark cyan/purple theme.
 - Don't import from other game files. Shared state: `useMuseumStore` (read-only is enough).
 - `data-primary` on an element = the one that receives focus when the dialog opens.
+
+## ÉCHO (the AI companion) — optional signals
+- `echoWrongAnswer('<puzzleId>')` (from `src/lib/echoSignals.ts`): call it on a wrong answer. After 2 wrong answers ÉCHO's core starts to pulse (no popup). Puzzle ids: `vault`, `gallery`, `wall`, `salon`, `terminal`.
+- Hints for each puzzle are in `src/lib/narrative-temp.ts` (`HINTS`, 3 levels): ÉCHO's "Hint" button reads them while your game's dialog is open.

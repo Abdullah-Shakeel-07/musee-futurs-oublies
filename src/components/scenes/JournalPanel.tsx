@@ -1,7 +1,9 @@
+import { useEffect } from 'react'
 import { useT } from '../../i18n'
 import { closePanel } from '../../lib/scenes'
 import { useExitOpen, useFragments } from '../../lib/progress'
 import { useMuseumStore } from '../../store/useMuseumStore'
+import { useUiStore } from '../../store/useUiStore'
 import { PanelShell } from './PanelShell'
 
 /** The Journal: every fragment found (title + plain explanation) and where the rest can be found. */
@@ -10,6 +12,11 @@ export function JournalPanel() {
   const lang = useMuseumStore((s) => s.language)
   const { list, count, total } = useFragments()
   const open = useExitOpen()
+  const focusId = useUiStore((s) => s.journalFocusId)
+  useEffect(() => {
+    if (focusId) document.getElementById(`journal-${focusId}`)?.scrollIntoView({ block: 'center' })
+    return () => useUiStore.setState({ journalFocusId: null })
+  }, [focusId])
   const remaining = list.filter((f) => !f.found)
   const places = remaining.map((f) => t.fragSources[f.fragment.source]).join(', ')
   return (
@@ -29,7 +36,7 @@ export function JournalPanel() {
       <ul className="mt-4 space-y-2">
         {list.map(({ fragment, found }) =>
           found ? (
-            <li key={fragment.id} className="rounded-xl border border-emerald-400/50 bg-emerald-400/10 p-3">
+            <li key={fragment.id} id={`journal-${fragment.id}`} className={`rounded-xl border border-emerald-400/50 bg-emerald-400/10 p-3 ${focusId === fragment.id ? 'ring-2 ring-future' : ''}`}>
               <p className="font-semibold text-white">✦ {fragment.title[lang]}</p>
               <p className="mt-1 text-sm text-slate-100">{fragment.simpleExplanation[lang]}</p>
             </li>

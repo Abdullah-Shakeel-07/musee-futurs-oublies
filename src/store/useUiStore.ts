@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { systemPrefersReducedMotion, webglAvailable } from '../lib/webgl'
+import type { EchoResponse, EchoIntent } from '../lib/contracts'
 import type { PanelId, Room } from './../types'
 import { useMuseumStore } from './useMuseumStore'
 
@@ -43,6 +44,18 @@ interface UiState {
   veil: 'dark' | 'light' | null
   /** Mission just completed (drives the little celebration) */
   celebration: { id: string; n: number } | null
+  // --- ÉCHO (AI companion) ---
+  echoOpen: boolean
+  /** The core pulses: ÉCHO has something to say (player stuck, new discovery) */
+  echoPulse: boolean
+  /** One short bubble above the device */
+  echoBubble: { text: string; n: number; ms: number } | null
+  /** Conversation (session only) */
+  echoChat: EchoEntry[]
+  /** Discovery ÉCHO already explained (hides the "Explain" button) */
+  explainedId: string | null
+  /** Fragment to highlight when the Journal opens from an ÉCHO source chip */
+  journalFocusId: string | null
   /** Exhibit that was just donated (drives the appear effect) */
   freshId: string | null
   setDonateOpen: (open: boolean) => void
@@ -57,6 +70,17 @@ interface UiState {
   setSound: (on: boolean) => void
 }
 
+/** One line of the ÉCHO conversation */
+export interface EchoEntry {
+  id: number
+  role: 'user' | 'assistant'
+  text: string
+  /** assistant only */
+  meta?: EchoResponse
+  /** assistant only: the question to resend if the visitor wants the spoiler */
+  retry?: { intent: EchoIntent; question: string }
+}
+
 let n = 0
 
 /** True while any modal dialog is open (3D controls and the tour stand still). */
@@ -65,7 +89,8 @@ export const isModalOpen = (s: {
   onboardingOpen: boolean
   settingsOpen: boolean
   panel: PanelId | null
-}) => s.donateOpen || s.onboardingOpen || s.settingsOpen || s.panel !== null
+  echoOpen?: boolean
+}) => s.donateOpen || s.onboardingOpen || s.settingsOpen || s.panel !== null || !!s.echoOpen
 
 /** 3D by default — unless WebGL is missing or the visitor prefers reduced motion. */
 const initialView = (): View =>
@@ -98,6 +123,12 @@ export const useUiStore = create<UiState>()((set) => ({
   landed: false,
   veil: null,
   celebration: null,
+  echoOpen: false,
+  echoPulse: false,
+  echoBubble: null,
+  echoChat: [],
+  explainedId: null,
+  journalFocusId: null,
   freshId: null,
   setDonateOpen: (donateOpen) => set({ donateOpen }),
   setOnboardingOpen: (onboardingOpen) => set({ onboardingOpen }),
