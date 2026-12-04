@@ -1,10 +1,12 @@
 /*
- * Shared state between the terminal and the website.
- * Firestore (project the-museum-of-forgotten-future) when FIREBASE_SERVICE_ACCOUNT
- * is set; otherwise a per-instance memory fallback (local dev, demos).
+ * Per-profile state in Firestore:  profiles/{id}  +  profiles/{id}/events/{auto}
+ * Without credentials (local dev) a per-instance memory copy is used instead.
  */
+import { db, durable } from '../db.js'
+import type { Progress } from '../progress.js'
+
+export { durable }
 export const INITIAL_MEMORY = 15
-export const MIN_MEMORY = 5
 export const MAX_MEMORY = 100
 export const DECAY_STEP = 2
 export const DECAY_MS = 30_000
@@ -14,49 +16,49 @@ export interface Entry {
   at: number
 }
 export interface MuseumState {
+  /** Saved copy of the website's progress (null until first saved) */
+  progress: Progress | null
+  /** Memory of each future exhibit, with the time of the last change */
   memory: Record<string, Entry>
-  /** Total restorations made from a terminal */
+  /** Restorations made from a terminal */
   restores: number
+  updatedAt: number
 }
 
-import { cert, getApps, initializeApp } from 'firebase-admin/app'
-import { getFirestore } from 'firebase-admin/firestore'
+const empty = (): MuseumState => ({ progress: null, memory: {}, restores: 0, updatedAt: 0 })
+const g = globalThis as unknown as { __profiles?: Record<string, MuseumState> }
+const local = () => (g.__profiles ??= {})
 
-const g = globalThis as unknown as { __museum?: MuseumState }
-const raw = process.env.FIREBASE_SERVICE_ACCOUNT
-
-/** Firestore document holding the terminal-side state (server access only). */
-function doc() {
-  if (!raw) return null
-  try {
-    const app = getApps()[0] ?? initializeApp({ credential: cert(JSON.parse(raw)) })
-    return getFirestore(app).collection('museum').doc('terminal-state')
-  } catch {
-    return null
-  }
-}
-
-export const durable = Boolean(raw)
-
-export async function loadState(): Promise<MuseumState> {
-  const ref = doc()
+export async function loadState(profile: string): Promise<MuseumState> {
+  const ref = db()?.collection('profiles').doc(profile)
   if (ref) {
     try {
       const snap = await ref.get()
-      if (snap.exists) return snap.data() as MuseumState
+      if (snap.exists) return { ...empty(), ...(snap.data() as Partial<MuseumState>) }
+      return empty()
     } catch {
-      /* fall through to the in-memory copy */
+      /* fall back to the in-memory copy */
     }
   }
-  return (g.__museum ??= { memory: {}, restores: 0 })
+  return (local()[profile] ??= empty())
 }
 
-export async function saveState(state: MuseumState): Promise<void> {
-  g.__museum = state
+export async function saveState(profile: string, state: MuseumState): Promise<void> {
+  state.updatedAt = Date.now()
+  local()[profile] = state
   try {
-    await doc()?.set(state)
+    await db()?.collection('profiles').doc(profile).set(state)
   } catch {
     /* memory copy still holds it */
+  }
+}
+
+/** Append-only history (what happened, from the web or a terminal). */
+export async function logEvent(profile: string, event: Record<string, unknown>): Promise<void> {
+  try {
+    await db()?.collection('profiles').doc(profile).collection('events').add({ ...event, at: Date.now() })
+  } catch {
+    /* history is best-effort */
   }
 }
 

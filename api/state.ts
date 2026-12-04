@@ -1,11 +1,10 @@
-/* Public JSON view of the terminal-side state, so the website can mirror it. */
+/* GET /api/state — memory scores of the current profile (cookie, ?profile= or the default). */
+import { DEFAULT_PROFILE, json, profileOf } from './_lib/profiles.js'
 import { loadState, memoryOf } from './_lib/text/store.js'
 
-export async function GET(): Promise<Response> {
-  const state = await loadState()
+export async function GET(request: Request): Promise<Response> {
+  const profile = profileOf(request) ?? DEFAULT_PROFILE
+  const state = await loadState(profile)
   const memory = Object.fromEntries(Object.keys(state.memory).map((id) => [id, memoryOf(state, id)]))
-  return Response.json(
-    { memory, restores: state.restores, at: Date.now() },
-    { headers: { 'Cache-Control': 'no-store' } },
-  )
+  return json({ profile, memory, restores: state.restores, at: Date.now() })
 }
