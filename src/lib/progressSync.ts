@@ -54,6 +54,12 @@ export async function hydrate(profile: ProfileId): Promise<boolean> {
 }
 
 let timer: number | undefined
+let pullNow: (() => Promise<void>) | null = null
+
+/** Pulls the server's memory into the store right now (a restore made in the in-site terminal shows immediately). */
+export const refreshFromServer = async (): Promise<void> => {
+  await pullNow?.()
+}
 let last = { fragments: 0, time: 0 }
 
 /** Pushes the current progress now. A shrinking progress means "Reset my visit". */
@@ -99,10 +105,12 @@ export function startSync(): () => void {
       return changed ? { memory } : st
     })
   }
+  pullNow = pull
   void pull()
   const poll = window.setInterval(pull, PULL_MS)
 
   return () => {
+    pullNow = null
     unsubscribe()
     window.clearTimeout(timer)
     window.clearInterval(poll)

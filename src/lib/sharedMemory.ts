@@ -32,6 +32,9 @@ async function refresh() {
   }
 }
 
+/** Re-reads the shared memory right now (after a restore made in the in-site terminal). */
+export const refreshSharedMemory = (): Promise<void> => refresh()
+
 const onVisible = () => document.visibilityState === 'visible' && void refresh()
 
 function start() {

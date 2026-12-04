@@ -12,6 +12,7 @@ export function PanelShell({
   initial,
   isEcho = false,
   wide = false,
+  subtitle,
 }: {
   title: string
   icon?: string
@@ -22,6 +23,8 @@ export function PanelShell({
   isEcho?: boolean
   /** roomier dialog (the terminal needs 80 columns) */
   wide?: boolean
+  /** small line under the title */
+  subtitle?: string
 }) {
   const t = useT()
   const id = useId()
@@ -43,10 +46,13 @@ export function PanelShell({
         className={`max-h-[88svh] w-full ${wide ? 'max-w-3xl' : 'max-w-lg'} overflow-y-auto rounded-t-3xl border border-white/20 bg-night p-5 shadow-2xl sm:rounded-3xl`}
       >
         <div className="flex items-start justify-between gap-3">
-          <h2 id={id} className="font-display text-lg font-bold text-white sm:text-xl">
-            {icon && <span aria-hidden="true">{icon} </span>}
-            {title}
-          </h2>
+          <div className="min-w-0">
+            <h2 id={id} className="font-display text-lg font-bold text-white sm:text-xl">
+              {icon && <span aria-hidden="true">{icon} </span>}
+              {title}
+            </h2>
+            {subtitle && <p className="mt-0.5 text-xs text-slate-300 sm:text-sm">{subtitle}</p>}
+          </div>
           <button
             type="button"
             onClick={onClose}

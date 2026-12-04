@@ -86,10 +86,11 @@ export function buildRequest(
     lp = l[0]
     path = path.slice(3) || '/'
   }
-  if (!/^\/u\/[a-z]+(\/|$)/.test(path) && profile) path = `/u/${profile}${path === '/' ? '' : path}`
   const q = new URLSearchParams(u.search)
   q.set('path', `${lp}${path}` || '/')
   if (!l && !q.has('lang')) q.set('lang', lang)
+  // the signed-in profile travels as ?profile= (not as /u/<profile>), so the screens look exactly like the jury's
+  if (profile && !/^\/u\/[a-z]+(\/|$)/.test(path) && !q.has('profile')) q.set('profile', profile)
   return { method, url: `/api/curl?${q.toString()}`, body }
 }
 
@@ -124,6 +125,12 @@ export function parseCommand(line: string, lang: 'fr' | 'en', profile: string | 
   if (!url) return { kind: 'error', message: 'curl: try \'curl --help\' ... or just: curl -sL ' + SITE_HOST }
   const r = buildRequest(url, method, body, lang, profile)
   return 'error' in r ? { kind: 'error', message: r.error } : { kind: 'curl', request: r }
+}
+
+/** Title and subtitle of the Archive Terminal dialog. */
+export const TERMINAL_HEADING = {
+  fr: { title: 'Le Terminal des Archives', sub: 'Défi curl-moi ça · le musée en version terminal' },
+  en: { title: 'The Archive Terminal', sub: 'curl-moi ça challenge · the museum as a terminal' },
 }
 
 /* ---- ANSI colours → styled runs --------------------------------------------------------- */
