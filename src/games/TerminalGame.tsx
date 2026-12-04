@@ -15,11 +15,10 @@ export const CURL_COMMAND = `curl -sL ${SITE_HOST}`
 const TEXT = {
   fr: {
     label: 'Terminal des Archives',
-    prompt: 'Tapez une commande curl, puis Entrée. « help » liste les commandes.',
-    try: 'Essayer',
-    copy: 'Copier la commande',
+    prompt: 'Tapez une commande, puis Entrée (help pour l’aide).',
+    copy: 'Copier',
+    commands: 'Commandes à copier',
     copied: 'Copié !',
-    run: 'Exécution…',
     won: 'Le musée a répondu : fragment trouvé.',
     help: [
       'COMMANDES',
@@ -36,11 +35,10 @@ const TEXT = {
   },
   en: {
     label: 'Archive Terminal',
-    prompt: 'Type a curl command, then Enter. "help" lists the commands.',
-    try: 'Try',
-    copy: 'Copy the command',
+    prompt: 'Type a command, then Enter (help for help).',
+    copy: 'Copy',
+    commands: 'Commands to copy',
     copied: 'Copied!',
-    run: 'Running…',
     won: 'The museum answered: fragment found.',
     help: [
       'COMMANDS',
@@ -65,7 +63,6 @@ export function TerminalGame({ onWin, won, lang }: GameProps) {
   const [lines, setLines] = useState<Line[]>([])
   const [value, setValue] = useState('')
   const [busy, setBusy] = useState(false)
-  const [copied, setCopied] = useState(false)
   const history = useRef<string[]>([])
   const cursor = useRef(-1)
   const screen = useRef<HTMLDivElement>(null)
@@ -142,49 +139,46 @@ export function TerminalGame({ onWin, won, lang }: GameProps) {
     }
   }
 
-  const examples = [
+  const commands = [
     `curl -sL ${SITE_HOST}`,
     `curl -sL ${SITE_HOST}/timeline`,
     `curl -sL ${SITE_HOST}/journal`,
+    `curl -sL ${SITE_HOST}/memory`,
+    `curl -sL -X POST -d action=listen ${SITE_HOST}/exhibit/f2035-mars/restore`,
   ]
+  const [copiedCmd, setCopiedCmd] = useState<string | null>(null)
+  const copyCmd = async (c: string) => {
+    if (await copyText(c)) {
+      setCopiedCmd(c)
+      window.setTimeout(() => setCopiedCmd((x) => (x === c ? null : x)), 1500)
+    }
+  }
 
   return (
-    <div>
+    <div className="term">
       <div
         role="group"
         aria-label={t.label}
-        className="overflow-hidden rounded-2xl border border-white/20 bg-black font-mono text-[12px] leading-[1.35] text-slate-200"
+        className="term-box border border-slate-700 bg-black font-mono text-[12px] leading-[1.4] text-slate-200"
         onClick={() => input.current?.focus()}
       >
-        <div
-          ref={screen}
-          role="log"
-          aria-live="polite"
-          tabIndex={0}
-          className="h-[min(52svh,26rem)] overflow-auto p-3"
-        >
-          <p className="text-slate-400">{t.prompt}</p>
+        <div ref={screen} role="log" aria-live="polite" tabIndex={0} className="h-[min(50svh,24rem)] overflow-auto p-3">
+          <p className="text-slate-500">{t.prompt}</p>
           {lines.map((l, i) => (
-            <pre
-              key={i}
-              className={`m-0 font-mono whitespace-pre ${l.kind === 'in' ? 'mt-2 text-future' : l.kind === 'err' ? 'text-red-300' : ''}`}
-            >
+            <pre key={i} className={`m-0 font-mono whitespace-pre ${l.kind === 'in' ? 'text-slate-100' : l.kind === 'err' ? 'text-red-300' : ''}`}>
               {l.kind === 'out'
                 ? ansiRuns(l.text).map((r, j) => (
-                    <span
-                      key={j}
-                      style={{ color: r.color, fontWeight: r.bold ? 700 : undefined, opacity: r.dim ? 0.6 : undefined }}
-                    >
+                    <span key={j} style={{ color: r.color, fontWeight: r.bold ? 700 : undefined, opacity: r.dim ? 0.6 : undefined }}>
                       {r.text}
                     </span>
                   ))
                 : l.text || ' '}
             </pre>
           ))}
-          {busy && <p className="mt-1 text-slate-400">{t.run}</p>}
+          {busy && <p className="text-slate-500">…</p>}
         </div>
-        <label className="flex items-center gap-2 border-t border-white/15 px-3 py-2">
-          <span aria-hidden="true" className="shrink-0 text-future">{prompt}</span>
+        <label className="flex items-center gap-2 border-t border-slate-800 px-3 py-2">
+          <span aria-hidden="true" className="shrink-0 text-green-400">{prompt}</span>
           <span className="sr-only">{t.label}</span>
           <input
             ref={input}
@@ -199,38 +193,28 @@ export function TerminalGame({ onWin, won, lang }: GameProps) {
             autoCorrect="off"
             autoComplete="off"
             aria-label={t.label}
-            className="min-w-0 flex-1 bg-transparent font-mono text-[12px] text-white outline-none placeholder:text-slate-500"
-            placeholder={`curl -sL ${SITE_HOST}`}
+            className="min-w-0 flex-1 bg-transparent font-mono text-[12px] text-white caret-green-400 outline-none"
           />
         </label>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="text-xs text-slate-300">{t.try} :</span>
-        {examples.map((ex) => (
-          <button
-            key={ex}
-            type="button"
-            disabled={busy}
-            onClick={() => void run(ex)}
-            className="rounded-full border border-white/30 px-3 py-1 font-mono text-[11px] text-slate-100 hover:bg-white/10"
-          >
-            {ex.replace(`curl -sL ${SITE_HOST}`, 'curl -sL …') || ex}
-          </button>
+      <h3 className="mt-4 text-xs font-semibold tracking-widest text-slate-300 uppercase">{t.commands}</h3>
+      <ul className="mt-2 flex flex-col gap-1.5">
+        {commands.map((c) => (
+          <li key={c} className="flex items-center gap-2 border border-slate-700 bg-black py-1 pr-1 pl-3">
+            <code className="min-w-0 flex-1 overflow-x-auto font-mono text-[12px] whitespace-nowrap text-slate-100">$ {c}</code>
+            <button
+              type="button"
+              onClick={() => void copyCmd(c)}
+              aria-label={`${t.copy} : ${c}`}
+              className="shrink-0 border border-slate-500 px-3 py-1 text-xs font-semibold text-slate-100 hover:bg-white/10"
+            >
+              {copiedCmd === c ? t.copied : t.copy}
+            </button>
+          </li>
         ))}
-        <button
-          type="button"
-          onClick={async () => {
-            const ok = await copyText(CURL_COMMAND)
-            setCopied(ok)
-            if (ok) window.setTimeout(() => setCopied(false), 2000)
-          }}
-          className="ml-auto rounded-full border border-white/30 px-3 py-1 text-xs text-slate-100 hover:bg-white/10"
-        >
-          {copied ? t.copied : t.copy}
-        </button>
-      </div>
-      {won && <p className="mt-2 text-xs text-future">✓ {t.won}</p>}
+      </ul>
+      {won && <p className="mt-3 text-xs text-future">✓ {t.won}</p>}
     </div>
   )
 }
