@@ -3,7 +3,7 @@
  * The real file is `src/shared/contracts.ts`; same shapes, so switching is a one-line change
  * in `src/lib/contracts.ts`.
  */
-import type { Lang, ProgressContext } from '../types'
+import type { Lang, ProgressContext, Room } from '../types'
 
 export type EchoIntent = 'hint' | 'recap' | 'next' | 'explain' | 'chat'
 export type EchoConfidence = 'high' | 'medium' | 'low'
@@ -41,4 +41,27 @@ export interface EchoResponse {
   aiCalls: number
   /** For "hint": the level that was given (1–3) */
   hintLevel?: number
+}
+
+/** POST /api/fakes — AI-invented "exhibits" mixed with real ones in the Salon's "Real or invented?" */
+export interface FakesRequest {
+  lang: Lang
+  count: number
+}
+
+export interface FakeExhibit {
+  id: string
+  year: number
+  room: Room
+  icon: string
+  title: string
+  text: string
+  isFake: boolean
+  /** Why it is fake (shown after the bet) */
+  tell: string
+}
+
+export interface FakesResponse {
+  fakes: FakeExhibit[]
+  aiUsed: boolean
 }

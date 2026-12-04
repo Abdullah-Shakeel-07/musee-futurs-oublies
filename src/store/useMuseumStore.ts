@@ -12,6 +12,9 @@ export const INITIAL_MEMORY = 15
 export const MIN_MEMORY = 5
 export const MAX_MEMORY = 100
 export const DECAY_STEP = 2
+/** Memory chips: a small currency earned across the museum (see earnChips) */
+export const START_CHIPS = 3
+export const FRAGMENT_CHIPS = 2
 
 const initialScores = (exhibits: Exhibit[]): Record<string, number> =>
   Object.fromEntries(
@@ -28,7 +31,10 @@ interface MuseumState {
   read: Record<string, boolean>
   /** One-time rewards already claimed this session, keyed like "read:<id>" (not persisted) */
   done: Record<string, boolean>
+  /** Memory chips (spend 2 on an instant ÉCHO hint, 3 to restore a faded exhibit, bet them at the Salon) */
   chips: number
+  /** Future exhibits reconnected to the past exhibit they were born from (persisted) */
+  connections: string[]
   donated: Exhibit[]
   /** Welcome screens already seen */
   onboarded: boolean
@@ -64,7 +70,7 @@ interface MuseumState {
   setReducedMotion: (on: boolean) => void
   markRead: (id: string) => void
   markDone: (key: string) => void
-  /** Raises a memory score (capped at 100) and rewards chips equal to the points gained. */
+  /** Raises a memory score (capped at 100). */
   restore: (id: string, amount: number) => void
   /** One-time reward per session key (e.g. "listen:<id>"). Returns the points actually gained (0 if already claimed). */
   claimReward: (key: string, id: string, amount: number) => number
@@ -85,6 +91,11 @@ interface MuseumState {
   setActivity: (a: Activity | null, puzzleId?: string) => void
   useHint: (puzzleId: string) => void
   setPlayerName: (name: string) => void
+  earnChips: (n: number) => void
+  /** Spends chips; returns false (and spends nothing) if there are not enough. */
+  spendChips: (n: number) => boolean
+  /** Records a reconnected exhibit (+1 chip). Returns true if it was new. */
+  addConnection: (id: string) => boolean
   setEchoGreeted: (v: boolean) => void
   setEchoSilent: (v: boolean) => void
   /** Wipes progress (scores, chips, donations, visits) but keeps settings. */
@@ -108,7 +119,8 @@ export const useMuseumStore = create<MuseumState>()(
       memory: initialScores(EXHIBITS),
       read: {},
       done: {},
-      chips: 0,
+      chips: START_CHIPS,
+      connections: [],
       donated: [],
       onboarded: false,
       visited: {},
@@ -142,7 +154,6 @@ export const useMuseumStore = create<MuseumState>()(
           const next = Math.min(MAX_MEMORY, current + amount)
           return {
             memory: { ...s.memory, [id]: next },
-            chips: s.chips + (next - current),
             restoredIds: next > current ? { ...s.restoredIds, [id]: true } : s.restoredIds,
           }
         }),
@@ -175,7 +186,7 @@ export const useMuseumStore = create<MuseumState>()(
       setOutroSeen: (outroSeen) => set({ outroSeen }),
       addFragment: (id) => {
         if (get().fragmentsFound.includes(id)) return false
-        set((s) => ({ fragmentsFound: [...s.fragmentsFound, id], lastDiscoveryId: id }))
+        set((s) => ({ fragmentsFound: [...s.fragmentsFound, id], lastDiscoveryId: id, chips: s.chips + FRAGMENT_CHIPS }))
         return true
       },
       setStage: (stage) => set((s) => (s.stage === stage ? s : { stage })),
@@ -188,12 +199,24 @@ export const useMuseumStore = create<MuseumState>()(
       useHint: (puzzleId) =>
         set((s) => ({ hintsUsed: { ...s.hintsUsed, [puzzleId]: (s.hintsUsed[puzzleId] ?? 0) + 1 } })),
       setPlayerName: (playerName) => set({ playerName: playerName.trim().slice(0, 24) }),
+      earnChips: (n) => set((s) => ({ chips: s.chips + Math.max(0, Math.floor(n)) })),
+      spendChips: (n) => {
+        if (n > get().chips) return false
+        set((s) => ({ chips: s.chips - n }))
+        return true
+      },
+      addConnection: (id) => {
+        if (get().connections.includes(id)) return false
+        set((s) => ({ connections: [...s.connections, id], chips: s.chips + 1 }))
+        return true
+      },
       setEchoGreeted: (echoGreeted) => set({ echoGreeted }),
       setEchoSilent: (echoSilent) => set({ echoSilent }),
       resetVisit: () =>
         set({
           memory: initialScores(EXHIBITS),
-          chips: 0,
+          chips: START_CHIPS,
+          connections: [],
           donated: [],
           visited: {},
           restoredIds: {},

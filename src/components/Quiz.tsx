@@ -4,6 +4,7 @@ import { EXHIBITS } from '../data/exhibits'
 import { useMotionOff } from '../hooks/useMotionOff'
 import { useT } from '../i18n'
 import { useMuseumStore } from '../store/useMuseumStore'
+import { echoWrongAnswer } from '../lib/echoSignals'
 import { useUiStore } from '../store/useUiStore'
 import type { Exhibit } from '../types'
 
@@ -34,10 +35,12 @@ export function Quiz({ exhibit, onClose }: { exhibit: Exhibit; onClose: () => vo
     if (o.id === root.id) {
       restore(exhibit.id, QUIZ_REWARD)
       markDone(`quiz:${exhibit.id}`)
+      useMuseumStore.getState().addConnection(exhibit.id) // Connections activity (+1 chip)
       setSolved(true)
       announce(`${t.restored} ${exhibit.title[lang]}`)
     } else {
       setWrong((w) => [...w, o.id])
+      echoWrongAnswer('gallery')
       announce(t.quizWrong(root.year))
     }
   }

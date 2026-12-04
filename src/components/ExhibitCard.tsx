@@ -31,6 +31,8 @@ export function ExhibitCard({ exhibit, detail = false }: { exhibit: Exhibit; det
   const done = useMuseumStore((s) => s.done)
   const donated = useMuseumStore((s) => s.donated)
   const claimReward = useMuseumStore((s) => s.claimReward)
+  const restore = useMuseumStore((s) => s.restore)
+  const chips = useMuseumStore((s) => s.chips)
   const markVisited = useMuseumStore((s) => s.markVisited)
   const announce = useUiStore((s) => s.announce)
   const highlighted = useUiStore((s) => s.highlightId === exhibit.id)
@@ -248,6 +250,20 @@ export function ExhibitCard({ exhibit, detail = false }: { exhibit: Exhibit; det
                 💭 {solved ? `✓ ${t.remembered}` : t.remember}
               </button>
             )}
+            <button
+              type="button"
+              className={action}
+              disabled={score >= 100 || chips < 3}
+              title={chips < 3 ? t.chipsNeeded : undefined}
+              onClick={() => {
+                if (useMuseumStore.getState().spendChips(3)) {
+                  restore(exhibit.id, 40)
+                  announce(`${t.restored} ${title}`)
+                }
+              }}
+            >
+              🪙 {t.restoreChips}
+            </button>
             <button type="button" className={action} onClick={onShare}>
               🔗 {t.copyLink}
             </button>

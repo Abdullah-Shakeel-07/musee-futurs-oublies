@@ -9,13 +9,14 @@ import { archiveOpenFor, useExitOpen } from './progress'
 /** Records a fragment (the flash, announcement and Journal entry follow from the store). */
 export const discoverFragment = (id: string) => useMuseumStore.getState().addFragment(id)
 
-const GALLERY_RESTORED = 2
+/** The Connections activity: reconnect this many future exhibits to their past roots */
+export const CONNECTIONS_NEEDED = 3
 
 /** Mounted once: automatic fragments, flash + announcement, stage and activity tracking. */
 export function useFragmentWatcher() {
   const found = useMuseumStore((s) => s.fragmentsFound)
   const vaultUnlocked = useMuseumStore((s) => s.vaultUnlocked)
-  const restored = useMuseumStore((s) => Object.keys(s.restoredIds).length)
+  const connections = useMuseumStore((s) => s.connections.length)
   const scene = useMuseumStore((s) => s.scene)
   const panel = useUiStore((s) => s.panel)
   const openId = useUiStore((s) => s.openId)
@@ -24,8 +25,8 @@ export function useFragmentWatcher() {
   // fragments that come from what the visitor already did
   useEffect(() => {
     if (vaultUnlocked) discoverFragment('frag-vault')
-    if (restored >= GALLERY_RESTORED) discoverFragment('frag-gallery')
-  }, [vaultUnlocked, restored])
+    if (connections >= CONNECTIONS_NEEDED) discoverFragment('frag-gallery')
+  }, [vaultUnlocked, connections])
 
   // flash + announcement for every new fragment (not for the ones loaded from storage)
   const seen = useRef<string[]>([...found])

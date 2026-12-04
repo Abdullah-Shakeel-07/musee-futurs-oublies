@@ -9,4 +9,7 @@ export type {
   EchoRequest,
   EchoResponse,
   EchoSource,
+  FakeExhibit,
+  FakesRequest,
+  FakesResponse,
 } from './contracts-temp'

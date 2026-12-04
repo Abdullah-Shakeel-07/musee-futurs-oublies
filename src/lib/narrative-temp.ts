@@ -124,25 +124,25 @@ export const HINTS: PuzzleHints[] = [
   {
     puzzleId: 'gallery',
     hints: [
-      { fr: 'Les souvenirs de la galerie reviennent quand on s’en occupe.', en: 'The gallery memories come back when you tend to them.' },
-      { fr: 'Ouvre une exposition du futur et lis-la, écoute-la ou réponds au quiz.', en: 'Open a future exhibit and read it, listen to it or answer its quiz.' },
-      { fr: 'Restaure deux souvenirs du futur : le fragment de la galerie apparaîtra.', en: 'Restore two future memories: the gallery fragment will appear.' },
+      { fr: 'Chaque invention du futur est née d’une idée du passé.', en: 'Every future invention was born from a past idea.' },
+      { fr: 'Ouvre une exposition du futur, puis « Se souvenir » : retrouve l’exposition dont elle est née.', en: 'Open a future exhibit, then “Remember”: find the exhibit it was born from.' },
+      { fr: 'Relie trois expositions du futur à leur racine (le compteur Connexions affiche 0/3).', en: 'Reconnect three future exhibits to their roots (the Connections counter shows 0/3).' },
     ],
   },
   {
     puzzleId: 'wall',
     hints: [
-      { fr: 'Le mur n’est pas aussi solide qu’il en a l’air.', en: 'The wall is not as solid as it looks.' },
-      { fr: 'Il suffit de frapper : quelques coups devraient le fissurer.', en: 'Just strike it: a few blows should crack it.' },
-      { fr: 'Trois coups, et le mur cède.', en: 'Three blows, and the wall gives way.' },
+      { fr: 'Chaque brique brisée révèle un morceau d’image.', en: 'Every broken brick reveals a piece of the image.' },
+      { fr: 'Les briques dorées lâchent des bonus : attrape-les avec la raquette.', en: 'Golden bricks drop power-ups: catch them with the paddle.' },
+      { fr: 'Tu peux aussi utiliser « Passer » : le souvenir te sera donné.', en: 'You can also use “Skip”: the memory will be given to you.' },
     ],
   },
   {
     puzzleId: 'salon',
     hints: [
-      { fr: 'Ici, le hasard est moins hasardeux qu’il n’y paraît.', en: 'Here, chance is less random than it seems.' },
-      { fr: 'Aucune carte n’est piégée : tu ne peux pas te tromper.', en: 'No card is a trap: you cannot get it wrong.' },
-      { fr: 'Choisis n’importe quelle carte.', en: 'Pick any card.' },
+      { fr: 'Le hasard a aussi fait des découvertes heureuses.', en: 'Chance has also made happy discoveries.' },
+      { fr: 'Regarde les cartes restantes : elles te donnent les probabilités.', en: 'Look at the cards left: they give you the odds.' },
+      { fr: 'Un texte trop parfait, sans source, est souvent inventé.', en: 'A text that is too perfect, with no source, is often invented.' },
     ],
   },
   {

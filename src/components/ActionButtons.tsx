@@ -3,6 +3,7 @@ import { leaveMuseum } from '../lib/scenes'
 import { startTour, stopTour } from '../lib/tour'
 import { setAmbient } from '../three/ambient'
 import { useT } from '../i18n'
+import { useMuseumStore } from '../store/useMuseumStore'
 import { useUiStore } from '../store/useUiStore'
 
 const base =
@@ -86,16 +87,23 @@ export function JournalButton() {
   const t = useT()
   const { count, total } = useFragments()
   const setPanel = useUiStore((s) => s.setPanel)
+  const chips = useMuseumStore((s) => s.chips)
   return (
-    <button
-      type="button"
-      data-close-on-click
-      className={base}
-      aria-label={`${t.journalLabel} — ${t.fragProgress(count, total)}`}
-      onClick={() => setPanel('journal')}
-    >
-      📓 {t.journalLabel} <span aria-hidden="true">{count}/{total}</span>
-    </button>
+    <>
+      <button
+        type="button"
+        data-close-on-click
+        className={base}
+        aria-label={`${t.journalLabel} — ${t.fragProgress(count, total)}`}
+        onClick={() => setPanel('journal')}
+      >
+        📓 {t.journalLabel} <span aria-hidden="true">{count}/{total}</span>
+      </button>
+      {/* memory chips: the museum's small currency */}
+      <span role="status" aria-label={t.chipsLabel(chips)} title={t.chipsLabel(chips)} className="rounded-full border border-past/50 px-2.5 py-1.5 text-sm font-semibold text-past">
+        <span aria-hidden="true">🪙 {chips}</span>
+      </span>
+    </>
   )
 }
 

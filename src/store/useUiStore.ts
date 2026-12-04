@@ -52,6 +52,8 @@ interface UiState {
   echoBubble: { text: string; n: number; ms: number } | null
   /** Conversation (session only) */
   echoChat: EchoEntry[]
+  /** Time (ms) from which the next free ÉCHO hint is available; before that a hint costs 2 chips */
+  echoHintReadyAt: number
   /** Discovery ÉCHO already explained (hides the "Explain" button) */
   explainedId: string | null
   /** Fragment to highlight when the Journal opens from an ÉCHO source chip */
@@ -127,6 +129,7 @@ export const useUiStore = create<UiState>()((set) => ({
   echoPulse: false,
   echoBubble: null,
   echoChat: [],
+  echoHintReadyAt: 0,
   explainedId: null,
   journalFocusId: null,
   freshId: null,

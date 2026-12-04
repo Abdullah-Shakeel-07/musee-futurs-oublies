@@ -51,6 +51,7 @@ export function NotFound() {
         </p>
         <h1 className="mt-4 text-3xl font-bold text-white sm:text-5xl">{t.nfTitle}</h1>
         <p className="mx-auto mt-3 max-w-md text-slate-300">{t.nfSub}</p>
+        <p className="mx-auto mt-2 max-w-md text-sm text-past">🎰 {t.nfCasino}</p>
         <a
           href="/"
           className="mt-8 inline-block rounded-full bg-memory px-7 py-3 font-semibold text-night hover:bg-white"

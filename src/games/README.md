@@ -4,8 +4,8 @@ Everything a challenge needs lives in **this folder**. You should not have to to
 
 | Challenge | File | Where it shows up | You call |
 |---|---|---|---|
-| Casse-site | `WallGame.tsx` | Wall of Forgetting station | `onWin()` |
-| CGI All in | `SalonGame.tsx` | Salon du Hasard station | `onWin()` |
+| Casse-site | `WallGame.tsx` (brick-breaker, canvas) | Wall of Forgetting station | `onWin()` |
+| CGI All in | `SalonGame.tsx` + `salon/` (cards, wheel, fakes API) | Salon du Hasard station | `onWin()` |
 | curl-moi ça | `TerminalGame.tsx` | Archive Terminal station (optional secret) | `onWin()` |
 | Cyber Escape | `VaultPuzzle.tsx` | Vault in the lobby | `onSolve()` |
 | Copilote Responsable | `CuratorChat.tsx` | Curator dialog | — |
@@ -27,3 +27,8 @@ Everything a challenge needs lives in **this folder**. You should not have to to
 ## ÉCHO (the AI companion) — optional signals
 - `echoWrongAnswer('<puzzleId>')` (from `src/lib/echoSignals.ts`): call it on a wrong answer. After 2 wrong answers ÉCHO's core starts to pulse (no popup). Puzzle ids: `vault`, `gallery`, `wall`, `salon`, `terminal`.
 - Hints for each puzzle are in `src/lib/narrative-temp.ts` (`HINTS`, 3 levels): ÉCHO's "Hint" button reads them while your game's dialog is open.
+
+## Shared helpers
+- `sfx.ts`: Web Audio sound effects that follow the global sound toggle.
+- Memory chips: `useMuseumStore.getState().earnChips(n)` / `spendChips(n)` (shown in the overlay).
+- `POST /api/fakes` (`{ lang, count }` → `{ fakes, aiUsed }`) is called by `salon/fakes.ts`; 8 local fakes are used if it fails.

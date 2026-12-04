@@ -9,6 +9,7 @@ import { useUiStore, type EchoEntry } from '../../store/useUiStore'
 import { PanelShell } from '../scenes/PanelShell'
 import { EchoGlyph } from './EchoGlyph'
 
+const HINT_COOLDOWN_MS = 45_000
 const HOW_ECHO_URL = '/echo' // page built in F6
 
 let entryId = 0
@@ -88,6 +89,14 @@ export function EchoPanel() {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [confirmId, setConfirmId] = useState<number | null>(null)
+  const chips = useMuseumStore((s) => s.chips)
+  const readyAt = useUiStore((s) => s.echoHintReadyAt)
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(id)
+  }, [])
+  const waitSec = Math.max(0, Math.ceil((readyAt - now) / 1000))
   const log = useRef<HTMLOListElement>(null)
 
   const puzzle = hintTarget(getProgressContext())
@@ -100,6 +109,11 @@ export function EchoPanel() {
 
   const ask = async (intent: EchoIntent, question: string, opts: { allowSpoilers?: boolean; silentUser?: boolean } = {}) => {
     if (busy) return
+    if (intent === 'hint' && Date.now() < useUiStore.getState().echoHintReadyAt) {
+      if (!useMuseumStore.getState().spendChips(2)) return // paid, instant hint
+    } else if (intent === 'hint') {
+      useUiStore.setState({ echoHintReadyAt: Date.now() + HINT_COOLDOWN_MS }) // free hint, then a short wait
+    }
     setBusy(true)
     const history = useUiStore.getState().echoChat.map((e) => ({ role: e.role, content: e.text }))
     if (!opts.silentUser) push({ role: 'user', text: question })
@@ -132,8 +146,14 @@ export function EchoPanel() {
       </div>
 
       <div role="group" aria-label={t.echo.quickLabel} className="mt-3 flex flex-wrap gap-2">
-        <button type="button" disabled={busy} className={quick} onClick={() => ask('hint', t.echo.hint)}>
-          💡 {t.echo.hint}
+        <button
+          type="button"
+          disabled={busy || (waitSec > 0 && chips < 2)}
+          className={quick}
+          onClick={() => ask('hint', t.echo.hint)}
+          title={waitSec > 0 ? (chips < 2 ? t.echo.hintNoChips : t.echo.hintWaiting(waitSec)) : undefined}
+        >
+          💡 {waitSec > 0 ? t.echo.hintInstant : t.echo.hint}
           {used > 0 && <span className="ml-1 text-xs font-normal text-memory">({t.echo.hintCount(used)})</span>}
         </button>
         <button type="button" disabled={busy} className={quick} onClick={() => ask('recap', t.echo.recap)}>
@@ -148,6 +168,12 @@ export function EchoPanel() {
           </button>
         )}
       </div>
+
+      {waitSec > 0 && (
+        <p className="mt-2 text-xs text-slate-300">
+          {t.echo.hintWaiting(waitSec)} · 🪙 {chips}
+        </p>
+      )}
 
       <ol ref={log} aria-label={t.echo.logLabel} aria-live="polite" aria-relevant="additions" className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
         {chat.map((e) =>
