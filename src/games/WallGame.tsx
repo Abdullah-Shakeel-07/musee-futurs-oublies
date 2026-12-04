@@ -1,5 +1,5 @@
 /*
- * Challenge: CASSE-SITE — "Le Mur de l'Oubli", a web brick-breaker.
+ * Challenge: CASSE-SITE — "Casse-site", a web brick-breaker.
  * Fog bricks cover a heavily faded 2046 exhibit; each broken brick reveals part of it.
  * Two short levels. Losing all lives only restarts the level. "Skip" always gives the fragment.
  *

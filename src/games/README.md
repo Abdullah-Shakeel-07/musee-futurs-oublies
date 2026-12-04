@@ -4,9 +4,9 @@ Everything a challenge needs lives in **this folder**. You should not have to to
 
 | Challenge | File | Where it shows up | You call |
 |---|---|---|---|
-| Casse-site | `WallGame.tsx` (brick-breaker, canvas) | Wall of Forgetting station | `onWin()` |
-| CGI All in | `SalonGame.tsx` + `salon/` (cards, wheel, fakes API) | Salon du Hasard station | `onWin()` |
-| curl-moi ça | `TerminalGame.tsx` | Archive Terminal station (optional secret) | `onWin()` |
+| Casse-site | `WallGame.tsx` (brick-breaker, canvas) | Casse-site station | `onWin()` |
+| CGI All in | `SalonGame.tsx` + `salon/` (cards, wheel, fakes API) | All in sur l'expérience utilisateur station | `onWin()` |
+| curl-moi ça | `TerminalGame.tsx` | curl-moi ça station (optional secret) | `onWin()` |
 | Cyber Escape | `VaultPuzzle.tsx` | Vault in the lobby | `onSolve()` |
 
 ## How it works

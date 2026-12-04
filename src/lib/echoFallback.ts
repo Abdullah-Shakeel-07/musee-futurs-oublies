@@ -40,8 +40,8 @@ const L = {
 }
 
 const PLACE: Record<Lang, Record<string, string>> = {
-  fr: { 'frag-gallery': 'la galerie du temps', 'frag-wall': 'le Mur de l’Oubli', 'frag-salon': 'le Salon du Hasard' },
-  en: { 'frag-gallery': 'the gallery of time', 'frag-wall': 'the Wall of Forgetting', 'frag-salon': 'the Salon of Chance' },
+  fr: { 'frag-gallery': 'la galerie du temps', 'frag-wall': 'Casse-site', 'frag-salon': 'All in sur l’expérience utilisateur' },
+  en: { 'frag-gallery': 'the gallery of time', 'frag-wall': 'Casse-site', 'frag-salon': 'All in sur l’expérience utilisateur' },
 }
 
 const SOURCE_PUZZLE: Record<string, string> = {

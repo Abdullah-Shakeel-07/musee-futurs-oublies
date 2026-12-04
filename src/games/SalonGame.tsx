@@ -1,5 +1,5 @@
 /*
- * Challenge: CGI ALL IN — "Le Salon du Hasard", casino mechanics that improve the experience.
+ * Challenge: CGI ALL IN — "All in sur l'expérience utilisateur", casino mechanics that improve the experience.
  *  - Memory chips (🪙): earned across the museum, spent on ÉCHO hints, restoring exhibits, bets.
  *  - "Real or invented?": 5 cards (real exhibits + AI-invented fakes from /api/fakes), bets, odds, the "tell".
  *  - "The Wheel of Time": 1 chip, lands on a random exhibit and flies the camera there.

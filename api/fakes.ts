@@ -1,6 +1,6 @@
 /*
  * POST /api/fakes  { lang, count } → { fakes: [{ id, year, room, icon, title, text, isFake, tell }], aiUsed }
- * Feeds the Salon du Hasard's "Real or invented?" game: the model invents plausible but FALSE
+ * Feeds the All in sur l'expérience utilisateur's "Real or invented?" game: the model invents plausible but FALSE
  * museum exhibits and explains why they are fake (the "tell"). The result is strictly validated.
  * Without a key / on failure: 503, and the website uses its 8 built-in fakes.
  */

@@ -61,7 +61,7 @@ export const FRAGMENTS: NarrativeFragment[] = [
     stage: 'exploration',
     source: 'wall',
     required: false,
-    title: { fr: 'Le Mur de l’Oubli', en: 'The Wall of Forgetting' },
+    title: { fr: 'Casse-site', en: 'Casse-site' },
     text: {
       fr: 'Derrière le mur, une voix : « On a tout oublié ensemble. On peut se souvenir ensemble. »',
       en: 'Behind the wall, a voice: “We forgot everything together. We can remember together.”',
@@ -77,7 +77,7 @@ export const FRAGMENTS: NarrativeFragment[] = [
     stage: 'exploration',
     source: 'salon',
     required: false,
-    title: { fr: 'Le Salon du Hasard', en: 'The Salon of Chance' },
+    title: { fr: 'All in sur l’expérience utilisateur', en: 'All in sur l’expérience utilisateur' },
     text: {
       fr: 'Une carte tirée au hasard… mais je savais déjà laquelle. Ce n’était pas un hasard.',
       en: 'A card drawn at random… yet I already knew which. It was no accident.',

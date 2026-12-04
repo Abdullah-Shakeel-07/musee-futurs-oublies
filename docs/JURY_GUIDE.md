@@ -6,24 +6,24 @@ La Nuit de l'Info 2026 · one application, four challenges. Replace `https://SIT
 
 | Where in the museum | Challenge | What it is |
 |---|---|---|
-| **Le Mur de l'Oubli** (arcade PC 1) | Casse-site | A brick-breaker: fog bricks hide a faded memory from 2046 |
-| **Le Salon du Hasard** (arcade PC 2) | CGI — All in sur l'expérience utilisateur | Memory chips, the Wheel of Time and "Real or invented?" |
-| **Le Terminal des Archives** | curl-moi ça | The whole museum as 80-column text for `curl` |
+| **Casse-site** (arcade PC 1) | Casse-site | A brick-breaker: fog bricks hide a faded memory from 2046 |
+| **All in sur l'expérience utilisateur** (arcade PC 2) | CGI — All in | Memory chips, the Wheel of Time and "Real or invented?" |
+| **curl-moi ça** | curl-moi ça | The whole museum as 80-column text for `curl` |
 | **ÉCHO** (round device, key `E`) | Copilote Responsable | The AI companion from 2046 |
 
 Quick path to the stations: open the site → *Entrer* → (stairs) → *Examiner le coffre* → *Déverrouiller (démo)* or *Pass visiteur* → you are in the hall. In the accessible 2D view the five stations are cards at the top of the page.
 
 ---
 
-## 1. Casse-site — Le Mur de l'Oubli
-- **Where:** hall → *Le Mur de l'Oubli* → *Ouvrir*.
+## 1. Casse-site
+- **Where:** hall → *Casse-site* → *Ouvrir*.
 - **Concept:** the bricks are *fog* (forgetting). Each broken brick reveals part of a heavily faded exhibit from 2046; clearing the level reveals it fully and plays the memory flash (it gives the fragment `frag-wall`).
 - **Mechanics:** normal, dense (2 hits), drifting glitch bricks, golden bricks dropping power-ups named after past exhibits — **CRISPR** (triple ball), **James Webb** (wide paddle), **LHC** (piercing ball), **Paris 2015** (slow ball); combos, score, particles, screen shake, Web Audio sounds. Two short levels; losing all lives only restarts the level; *Passer* always gives the fragment.
 - **Controls:** mouse, touch, ← → + Space, `P` to pause. Shake is off with reduced motion; sounds follow the sound toggle.
 - **Code:** `src/games/WallGame.tsx`.
 
-## 2. CGI — Le Salon du Hasard
-- **Where:** hall → *Le Salon du Hasard*; the chip balance 🪙 is in the top bar everywhere.
+## 2. CGI — All in sur l'expérience utilisateur
+- **Where:** hall → *All in sur l'expérience utilisateur*; the chip balance 🪙 is in the top bar everywhere.
 - **Casino mechanics, with a purpose:**
   - **Memory chips** — earned by finding fragments, reconnecting exhibits, breaking bricks. Spent on an instant ÉCHO hint (2), restoring a faded exhibit (3), bets and the wheel (1). They reward engagement and learning.
   - **Real or invented?** — 5 cards dealt face down, a mix of real exhibits and invented ones. Bet 1–3 chips on *Réel* / *Inventé*, with the **odds** shown (cards left by type). After each bet the answer is revealed with the **"tell"** (why it is fake) or the **source link**. 5/5 triggers the **jackpot**. It teaches critical thinking about AI-generated content — the museum's theme is "forgotten futures".
@@ -33,8 +33,8 @@ Quick path to the stations: open the site → *Entrer* → (stairs) → *Examine
 - **Extra casino references (bonus):** chips; roulette-style Wheel of Time with tick sounds; card dealing face down; odds/probability display; jackpot animation + sound at 5/5; hidden **7-7-7** easter egg (press `7` three times in the Salon: +1 chip); casino line on the **404 page** ("Rien ne va plus…"); chip and wheel sounds (Web Audio, follow the sound toggle).
 - **Code:** `src/games/SalonGame.tsx`, `src/games/salon/`, `api/fakes.ts`.
 
-## 3. curl-moi ça — Le Terminal des Archives
-- **Where:** the same application, served as text to curl. The hall station *Le Terminal des Archives* shows the commands and tells the visitor "this museum also exists in the terminal".
+## 3. curl-moi ça
+- **Where:** the same application, served as text to curl. The hall station *curl-moi ça* shows the commands and tells the visitor "this museum also exists in the terminal".
 - **Three commands, in order:**
   ```
   curl -sL --max-time 10 https://SITE

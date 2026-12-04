@@ -74,9 +74,9 @@ The visitor came back from 2046 with partial amnesia and rebuilds the missing co
 
 | In the museum | Challenge | Code |
 |---|---|---|
-| Le Mur de l'Oubli (brick-breaker) | Casse-site | `src/games/WallGame.tsx` |
-| Le Salon du Hasard (chips, wheel, "Real or invented?") | CGI — All in | `src/games/SalonGame.tsx`, `src/games/salon/`, `api/fakes.ts` |
-| Le Terminal des Archives (the museum as text for `curl`) | curl-moi ça | `api/curl.ts`, `src/games/TerminalGame.tsx` |
+| Casse-site (brick-breaker) | Casse-site | `src/games/WallGame.tsx` |
+| All in sur l'expérience utilisateur (chips, wheel, "Real or invented?") | CGI — All in | `src/games/SalonGame.tsx`, `src/games/salon/`, `api/fakes.ts` |
+| curl-moi ça (the museum as text for `curl`) | curl-moi ça | `api/curl.ts`, `src/games/TerminalGame.tsx` |
 | ÉCHO (AI companion) + page `/echo` | Copilote Responsable | `src/components/echo/`, `api/echo.ts`, `src/components/EchoAbout.tsx` |
 
 See **[docs/JURY_GUIDE.md](docs/JURY_GUIDE.md)** for the jury guide (where, how to use, mechanics, AI, bonus references, how to run). Server secrets go in environment variables — see `.env.example`.

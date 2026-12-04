@@ -1,5 +1,5 @@
 /*
- * Challenge: CURL-MOI ÇA — "Le Terminal des Archives".
+ * Challenge: CURL-MOI ÇA — "curl-moi ça".
  * This station is the doorway to the real challenge: the SAME museum served as plain text to curl
  * (api/curl.ts, same data as the website). Reading the terminal's secret page (/journal) gives the
  * optional fragment: the website picks it up by itself (progress sync), or the visitor can read the
