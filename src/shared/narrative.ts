@@ -110,7 +110,7 @@ export const FRAGMENTS: NarrativeFragment[] = [
 
 /** Progressive hints (level 1 = nudge, level 3 = nearly the answer) per puzzle / activity. */
 export interface PuzzleHints {
-  puzzleId: 'vault' | 'gallery' | 'wall' | 'salon' | 'terminal' | 'archive'
+  puzzleId: 'vault' | 'vault-1' | 'vault-2' | 'vault-3' | 'gallery' | 'wall' | 'salon' | 'terminal' | 'archive'
   hints: [Localized, Localized, Localized]
 }
 
@@ -118,9 +118,33 @@ export const HINTS: PuzzleHints[] = [
   {
     puzzleId: 'vault',
     hints: [
-      { fr: 'Le coffre du hall d’accueil attend un geste de ta part.', en: 'The vault in the lobby is waiting for something from you.' },
-      { fr: 'Approche-toi du coffre et examine-le : une épreuve se cache derrière.', en: 'Go up to the vault and examine it: a trial hides behind it.' },
+      { fr: 'Le coffre cache une capsule temporelle : un message brouillé, décalé lettre par lettre.', en: 'The vault hides a time capsule: a scrambled message, shifted letter by letter.' },
+      { fr: 'Tourne la roue, puis touche un mot pour le décoder. Le premier message te donne un nombre : c’est le décalage du second.', en: 'Turn the wheel, then tap a word to decode it. The first message gives a number: it is the shift of the second one.' },
       { fr: 'Si l’épreuve te bloque, le pass visiteur ouvre le coffre sans rien perdre.', en: 'If the trial blocks you, the visitor pass opens the vault at no cost.' },
+    ],
+  },
+  {
+    puzzleId: 'vault-1',
+    hints: [
+      { fr: 'Touche un mot chiffré : il se décode avec la position actuelle de la roue.', en: 'Tap an encrypted word: it decodes with the wheel’s current position.' },
+      { fr: 'Un téléphone a changé le monde en 2007 : son année donne le décalage.', en: 'A phone changed the world in 2007: its year gives the shift.' },
+      { fr: 'Le décalage est le dernier chiffre de 2007 : 7.', en: 'The shift is the last digit of 2007: 7.' },
+    ],
+  },
+  {
+    puzzleId: 'vault-2',
+    hints: [
+      { fr: 'Le mot trouvé à l’épreuve 1 est un nombre.', en: 'The word you found in puzzle 1 is a number.' },
+      { fr: 'Mets la roue sur ce nombre.', en: 'Set the wheel to that number.' },
+      { fr: 'Le décalage est 4. Touche chaque mot pour le décoder.', en: 'The shift is 4. Tap each word to decode it.' },
+    ],
+  },
+  {
+    puzzleId: 'vault-3',
+    hints: [
+      { fr: 'Ignore les lignes ACCES et LECTURE : cherche les lignes VERROU.', en: 'Ignore the ACCESS and READ lines: look for the LOCK lines.' },
+      { fr: 'Deux lignes VERROU : une seule a réussi, depuis l’intérieur.', en: 'Two LOCK lines: only one succeeded, from the inside.' },
+      { fr: 'L’utilisateur de cette ligne est celui qui voyage : voyageur-2046.', en: 'The user on that line is the one who travels: voyageur-2046.' },
     ],
   },
   {

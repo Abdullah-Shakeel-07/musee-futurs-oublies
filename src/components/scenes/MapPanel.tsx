@@ -2,6 +2,7 @@ import { STATIONS } from '../../data/stations'
 import { useT } from '../../i18n'
 import { closePanel, jumpTo, leaveMuseum, openStation } from '../../lib/scenes'
 import { useExitOpen } from '../../lib/progress'
+import { useUiStore } from '../../store/useUiStore'
 import { PanelShell } from './PanelShell'
 
 /** "Plan du musée": every station and the gallery, reachable by keyboard. */
@@ -20,7 +21,22 @@ export function MapPanel() {
     <PanelShell title={t.mapTitle} icon="🗺️" onClose={closePanel} initial="[data-first]">
       <h3 className="text-xs font-semibold tracking-widest text-memory uppercase">{t.hallStations}</h3>
       <ul className="mt-2 space-y-2">
-        {STATIONS.map((s, i) => (
+        <li className={row}>
+          <span>
+            <span aria-hidden="true">🔐 </span>
+            {t.mapCyber}
+          </span>
+          <button
+            type="button"
+            data-first
+            className={go}
+            onClick={() => useUiStore.getState().setPanel('vault')}
+            aria-label={`${t.mapJump} : ${t.cyberTitle}`}
+          >
+            {t.mapJump}
+          </button>
+        </li>
+        {STATIONS.map((s) => (
           <li key={s.id} className={row}>
             <span>
               <span aria-hidden="true">{s.icon} </span>
@@ -28,7 +44,6 @@ export function MapPanel() {
             </span>
             <button
               type="button"
-              {...(i === 0 ? { 'data-first': true } : {})}
               className={go}
               onClick={() => openStation(s.id)}
               aria-label={`${t.mapJump} : ${t.stations[s.id].name}`}

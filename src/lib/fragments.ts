@@ -54,7 +54,9 @@ export function useFragmentWatcher() {
   useEffect(() => {
     const byPanel: Partial<Record<string, Activity>> = { vault: 'vault', wall: 'wall', salon: 'salon', terminal: 'terminal' }
     const act: Activity | null = (panel && byPanel[panel]) || (scene === 'hall' && openId ? 'gallery' : scene === 'archive' ? 'archive' : null)
-    useMuseumStore.getState().setActivity(act, act ?? undefined)
+    const cur = useMuseumStore.getState().currentPuzzleId
+    // the vault puzzle reports which of its puzzles (vault-1…3) is on screen
+    useMuseumStore.getState().setActivity(act, act === 'vault' && cur?.startsWith('vault-') ? cur : (act ?? undefined))
   }, [panel, openId, scene])
 
   const wasOpen = useRef(exitOpen)

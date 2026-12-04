@@ -13,4 +13,6 @@ export interface VaultPuzzleProps {
   /** Call when the puzzle is solved: plays the vault animation and enters the hall. */
   onSolve: () => void
   lang: 'fr' | 'en'
+  /** Opened again from the hall map after the vault is already open: nothing is unlocked again */
+  replay?: boolean
 }

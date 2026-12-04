@@ -7,7 +7,7 @@ Everything a challenge needs lives in **this folder**. You should not have to to
 | Casse-site | `WallGame.tsx` (brick-breaker, canvas) | Casse-site station | `onWin()` |
 | CGI All in | `SalonGame.tsx` + `salon/` (cards, wheel, fakes API) | All in sur l'expérience utilisateur station | `onWin()` |
 | curl-moi ça | `TerminalGame.tsx` | curl-moi ça station (optional secret) | `onWin()` |
-| Cyber Escape | `VaultPuzzle.tsx` | Vault in the lobby | `onSolve()` |
+| Cyber Escape Challenge (3 puzzles: vault-1, vault-2, vault-3) | `VaultPuzzle.tsx` | Vault in the lobby + hall map | `onSolve()` |
 
 ## How it works
 - Each component is rendered inside a dialog (title, close button, focus trap and Esc are handled for you).
@@ -24,7 +24,7 @@ Everything a challenge needs lives in **this folder**. You should not have to to
 - `data-primary` on an element = the one that receives focus when the dialog opens.
 
 ## ÉCHO (the AI companion) — optional signals
-- `echoWrongAnswer('<puzzleId>')` (from `src/lib/echoSignals.ts`): call it on a wrong answer. After 2 wrong answers ÉCHO's core starts to pulse (no popup). Puzzle ids: `vault`, `gallery`, `wall`, `salon`, `terminal`.
+- `echoWrongAnswer('<puzzleId>')` (from `src/lib/echoSignals.ts`): call it on a wrong answer. After 2 wrong answers ÉCHO's core starts to pulse (no popup). Puzzle ids: `vault`, `gallery`, `wall`, `salon`, `terminal`, `archive`, and the vault puzzles `vault-1`, `vault-2`, `vault-3`.
 - Hints for each puzzle are in `src/shared/narrative.ts` (`HINTS`, 3 levels): ÉCHO's "Hint" button reads them while your game's dialog is open.
 
 ## Shared helpers

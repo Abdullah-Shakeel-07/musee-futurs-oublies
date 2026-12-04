@@ -1,6 +1,6 @@
 # Jury guide — Le Musée des Futurs Oubliés
 
-La Nuit de l'Info 2026 · team **BootLoader_x86** · one application, four challenges · live at https://musee-futurs-oublies.vercel.app.
+La Nuit de l'Info 2026 · team **BootLoader_x86** · one application, five challenges · live at https://musee-futurs-oublies.vercel.app.
 
 **The story.** In 2046 the visitor toured a museum of humanity's achievements; a bronze plaque at its entrance read "Founded in 2026 by…". The visitor came back to 2026 with partial amnesia and finds five memory fragments. The Final Archive asks one question (*Why did I come back?*); the answer reveals that the visitor is the museum's founder. ÉCHO, the 2046 museum's guide, came back too. The museum is an escape room disguised as an archive: the visitor rebuilds the missing *connections* by finding memory fragments. Each challenge below is a real part of that story, not a separate mini-site.
 
@@ -8,10 +8,11 @@ La Nuit de l'Info 2026 · team **BootLoader_x86** · one application, four chall
 |---|---|---|
 | **Casse-site** (arcade PC 1) | Casse-site | A brick-breaker: fog bricks hide a faded memory from 2046 |
 | **All in sur l'expérience utilisateur** (arcade PC 2) | CGI — All in | Memory chips, the Wheel of Time and "Real or invented?" |
+| **The vault** (lobby) | Cyber Escape | *Cyber Escape Challenge*: 3 puzzles (2 cryptography + 1 digital forensics), also reachable from the hall map (solutions: `CYBER_ESCAPE.md`) |
 | **curl-moi ça** | curl-moi ça | The whole museum as 80-column text for `curl` |
 | **ÉCHO** (round device, key `E`) | Copilote Responsable | The AI companion from 2046 |
 
-Quick path to the stations: open the site → *Entrer* → (stairs) → *Examiner le coffre* → *Déverrouiller (démo)* or *Pass visiteur* → you are in the hall. In the accessible 2D view the five stations are cards at the top of the page.
+Quick path to the stations: open the site → *Entrer* → (stairs) → *Examiner le coffre* → solve the *Cyber Escape Challenge* (or press *Pass visiteur* to skip it) → you are in the hall. In the accessible 2D view the five stations are cards at the top of the page.
 
 ---
 
