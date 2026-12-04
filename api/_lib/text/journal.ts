@@ -1,4 +1,5 @@
-/* PLACEHOLDER — the story writer replaces these entries. */
+/* PLACEHOLDER — the story writer replaces these entries. Keep them consistent with the story:
+ * the forgetting is called « l'Oubli », and the visitor's return was planned (nothing here may say otherwise). */
 import type { Lang } from '../../../src/types.js'
 
 export const JOURNAL: { date: string; fr: string; en: string }[] = [
@@ -9,8 +10,8 @@ export const JOURNAL: { date: string; fr: string; en: string }[] = [
   },
   {
     date: '2046-03-04',
-    fr: "Les gens d'ici ne se souviennent pas non plus. Ils appellent ça « le Voile ». Ils sourient quand je demande pourquoi.",
-    en: 'People here do not remember either. They call it "the Veil". They smile when I ask why.',
+    fr: "Les gens d'ici ne se souviennent pas non plus. Ils appellent ça « l’Oubli ». Ils sourient quand je demande pourquoi.",
+    en: 'People here do not remember either. They call it “the Forgetting”. They smile when I ask why.',
   },
   {
     date: '2046-03-09',
@@ -19,8 +20,8 @@ export const JOURNAL: { date: string; fr: string; en: string }[] = [
   },
   {
     date: '2046-03-15',
-    fr: "Quelque chose m'attend à la fin du parcours. Je l'écris ici pour ne pas l'oublier : ne pas lui faire confiance.",
-    en: 'Something waits for me at the end of the route. I am writing it here so I do not forget: do not trust it.',
+    fr: "Quelque chose m'attend à la fin du parcours. Je l'écris ici pour ne pas l'oublier : c'est moi qui l'y ai déposé.",
+    en: 'Something waits for me at the end of the route. I am writing it here so I do not forget: I left it there myself.',
   },
   {
     date: '2046-03-21',

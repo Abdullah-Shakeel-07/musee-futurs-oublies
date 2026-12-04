@@ -12,6 +12,7 @@ import { ROOM_COLORS } from '../three/layout'
 import type { Exhibit } from '../types'
 import { CardSparkles } from './CardSparkles'
 import { Quiz } from './Quiz'
+import { SharedMemoryLine } from './SharedMemory'
 
 const READ_REWARD = 15
 const LISTEN_REWARD = 25
@@ -219,6 +220,7 @@ export function ExhibitCard({ exhibit, detail = false }: { exhibit: Exhibit; det
             </div>
             <span className="w-9 text-right tabular-nums">{score}%</span>
           </div>
+          <SharedMemoryLine id={exhibit.id} />
 
           <div className="mt-4 flex flex-wrap gap-2">
             <button

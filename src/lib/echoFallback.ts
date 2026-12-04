@@ -4,6 +4,7 @@
  * It never reveals fragments that have not been found.
  */
 import type { EchoIntent, EchoRequest, EchoResponse, EchoSource } from './contracts.js'
+import { EXHIBITS } from '../data/exhibits.js'
 import { FRAGMENTS, HINTS } from './narrative.js'
 import { HALL_FRAGMENTS, HALL_NEEDED, archiveOpenFor, hallCount } from './storyRules.js'
 import type { Lang, ProgressContext } from '../types.js'
@@ -118,6 +119,38 @@ const FAQ: { re: RegExp; fr: string; en: string }[] = [
   },
 ]
 
+/** "What happened in 2026?": the museum's timeline answered by rules (works offline, 0 AI calls). */
+function yearAnswer(q: string, lang: Lang): EchoResponse | null {
+  const m = q.match(/\b(20[0-4]\d)\b/)
+  if (!m) return null
+  const y = Number(m[1])
+  const src: EchoSource[] = [{ kind: 'rule', id: 'timeline', title: lang === 'fr' ? 'Frise du musée' : 'Museum timeline' }]
+  const fmt = (e: (typeof EXHIBITS)[number]) => `${e.title[lang]} (${e.year})`
+  if (y < 2006 || y > 2046)
+    return base('chat', lang === 'fr' ? 'Le musée couvre les années 2006 à 2046.' : 'The museum covers the years 2006 to 2046.', { sources: src })
+  const here = EXHIBITS.filter((e) => e.year === y)
+  const sorted = [...EXHIBITS].sort((a, b) => Math.abs(a.year - y) - Math.abs(b.year - y)).slice(0, 2)
+  const near = sorted.map(fmt).join(lang === 'fr' ? ' et ' : ' and ')
+  if (here.length) {
+    const kind = (e: (typeof EXHIBITS)[number]) => (e.era === 'past' ? (lang === 'fr' ? 'réel' : 'real') : lang === 'fr' ? 'imaginé' : 'imagined')
+    const list = here.map((e) => `${e.title[lang]} (${kind(e)})`).join(', ')
+    return base('chat', lang === 'fr' ? `En ${y}, le musée expose : ${list}.` : `In ${y}, the museum shows: ${list}.`, { sources: src })
+  }
+  if (y === 2026)
+    return base(
+      'chat',
+      lang === 'fr'
+        ? `2026, c’est « maintenant » : le repère « Vous êtes ici », entre le passé réel et les futurs imaginés. Aucune exposition n’y est rangée. Les plus proches : ${near}.`
+        : `2026 is “now”: the “You are here” marker between the real past and the imagined futures. No exhibit is filed there. The closest: ${near}.`,
+      { sources: src },
+    )
+  return base(
+    'chat',
+    lang === 'fr' ? `Aucune exposition en ${y}. Les plus proches : ${near}.` : `No exhibit in ${y}. The closest: ${near}.`,
+    { sources: src, confidence: 'medium' },
+  )
+}
+
 /** Answers locally. Deterministic, no network. */
 export function localEcho(req: EchoRequest): EchoResponse {
   const { lang, intent, progress: p } = req
@@ -155,6 +188,8 @@ export function localEcho(req: EchoRequest): EchoResponse {
     return base('chat', t.spoilerYes, { sources: found.map((id) => fragSource(id, lang)) })
   }
   if (injection) return base('chat', t.injection, { outOfScope: true })
+  const yr = yearAnswer(q, lang)
+  if (yr) return yr
   const how = FAQ.find((f) => f.re.test(q))
   if (how) return base('chat', how[lang], { sources: [{ kind: 'rule', id: 'help', title: lang === 'fr' ? 'Aide du jeu' : 'Game help' }] })
   if (/(qui es|who are|c est quoi|what are you|echo)/.test(q)) return base('chat', t.self)
@@ -162,7 +197,7 @@ export function localEcho(req: EchoRequest): EchoResponse {
   if (/(ou aller|where|next|suite|que faire|what now|what do)/.test(q)) return localEcho({ ...req, intent: 'next' })
   if (/(trouv|found|recap|resum|jusqu|so far|decouvert)/.test(q)) return localEcho({ ...req, intent: 'recap' })
   if (/(explique|explain|signifi|mean)/.test(q)) return localEcho({ ...req, intent: 'explain' })
-  const station: [RegExp, string][] = [[/(mur|wall)/, 'wall'], [/(salon|hasard|chance|carte|card)/, 'salon'], [/(terminal|curl)/, 'terminal'], [/(galerie|gallery|exposition|exhibit)/, 'gallery']]
+  const station: [RegExp, string][] = [[/(mur|wall)/, 'wall'], [/(salon|hasard|chance|carte|card)/, 'salon'], [/(terminal|curl)/, 'terminal'], [/(galerie|gallery)/, 'gallery']]
   const hit = station.find(([re]) => re.test(q))
   if (hit) return { ...hint({ ...p, hintsUsed: {} }, lang, hit[1]), intent: 'chat', hintLevel: undefined, confidence: 'medium' }
   return base('chat', t.outScope, { outOfScope: true, confidence: 'low' })

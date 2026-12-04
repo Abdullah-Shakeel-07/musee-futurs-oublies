@@ -33,7 +33,7 @@ export function wrap(text: string, width = WRAP, indent = ''): string[] {
   const out: string[] = []
   for (const para of text.split('\n')) {
     let line = ''
-    for (const word of para.split(/\s+/).filter(Boolean)) {
+    for (const word of para.split(/[ \t\r\f\v]+/).filter(Boolean)) {
       if (line && Array.from(line).length + 1 + Array.from(word).length > room) {
         out.push(indent + line)
         line = word

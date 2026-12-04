@@ -4,6 +4,7 @@ import { closePanel } from '../../lib/scenes'
 import { useExitOpen, useFragments } from '../../lib/progress'
 import { useMuseumStore } from '../../store/useMuseumStore'
 import { useUiStore } from '../../store/useUiStore'
+import { SharedMemorySummary } from '../SharedMemory'
 import { PanelShell } from './PanelShell'
 
 /** The Journal: every fragment found (title + plain explanation) and where the rest can be found. */
@@ -32,6 +33,7 @@ export function JournalPanel() {
       >
         <div className="h-full rounded-full bg-gradient-to-r from-memory to-future" style={{ width: `${(count / total) * 100}%` }} />
       </div>
+      <SharedMemorySummary className="mt-2" />
       {count === 0 && <p className="mt-3 text-sm text-slate-300">{t.journalEmpty}</p>}
       <ul className="mt-4 space-y-2">
         {list.map(({ fragment, found }) =>

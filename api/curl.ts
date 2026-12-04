@@ -37,11 +37,10 @@ const ACTIONS: Record<string, number> = { read: 10, listen: 25 }
 
 const T = {
   fr: {
-    tagline: 'Vos souvenirs du futur s’effacent déjà. Le temps presse.',
-    intro: [
-      'Vous avez voyagé en 2046 et vous en êtes revenu amnésique : il reste des fragments, des lieux, des visages, et une mission dont vous avez oublié le pourquoi.',
-      'Ce musée est une frise de 2006 à 2046. Le passé est net. Le futur, imaginé, s’efface : à vous de le restaurer avant qu’il ne disparaisse.',
-      'Ici, dans le terminal, tout est lisible. Mais chaque souvenir que vous restaurez se voit aussi sur le site.',
+    purpose: [
+      'Un musée de 2006 à 2046 : le passé est réel, le futur est imaginé.',
+      'Revenu de 2046 amnésique, vous restaurez les souvenirs du futur qui s’effacent.',
+      'Chaque souvenir restauré ici apparaît aussi sur le site.',
     ],
     commands: 'COMMANDES',
     cmds: [
@@ -53,6 +52,7 @@ const T = {
       ['/help', 'aide et exemples'],
       ['-d action=listen /exhibit/f2035-mars/restore', 'restaurer un souvenir (POST)'],
     ],
+    afterRestore: 'puis relancez /memory pour voir le changement',
     options: `English : curl -sL ${SITE}/en (ou ?lang=en). Sans couleurs : ?color=0. Texte abîmé : ?fade=1.`,
     cryptic: 'Le terminal se souvient de ce que le navigateur oublie…',
     past: 'ARCHIVES RÉELLES 2006–2026',
@@ -86,15 +86,15 @@ const T = {
       'Couleurs ANSI par défaut ; ajoutez ?color=0 pour les retirer.',
       'Langue : /fr (défaut) ou /en devant le chemin (/en/timeline), ou ?lang=en.',
       'Windows : utilisez curl.exe.',
+      'Profils (optionnel) : /u/final (défaut) · /u/test · /u/guest (rien n’est enregistré).',
     ],
     example: 'Exemples',
   },
   en: {
-    tagline: 'Your memories of the future are already fading. Time is running out.',
-    intro: [
-      'You travelled to 2046 and came back with amnesia: fragments remain, places, faces, and a mission whose reason you have forgotten.',
-      'This museum is a timeline from 2006 to 2046. The past is sharp. The imagined future fades: restore it before it disappears.',
-      'Here in the terminal everything is readable. But every memory you restore shows on the website too.',
+    purpose: [
+      'A museum from 2006 to 2046: the past is real, the future is imagined.',
+      'Back from 2046 with amnesia, you restore the memories of the future that fade.',
+      'Every memory restored here also appears on the website.',
     ],
     commands: 'COMMANDS',
     cmds: [
@@ -106,6 +106,7 @@ const T = {
       ['/help', 'help and examples'],
       ['-d action=listen /exhibit/f2035-mars/restore', 'restore a memory (POST)'],
     ],
+    afterRestore: 'then run /memory again to see the change',
     options: `Français : curl -sL ${SITE}/fr (or ?lang=fr). No colours: ?color=0. Damaged text: ?fade=1.`,
     cryptic: 'The terminal remembers what the browser forgets…',
     past: 'REAL ARCHIVES 2006–2026',
@@ -139,6 +140,7 @@ const T = {
       'ANSI colours are on by default; add ?color=0 to remove them.',
       'Language: /fr (default) or /en before the path (/en/timeline), or ?lang=en.',
       'Windows: use curl.exe.',
+      'Profiles (optional): /u/final (default) · /u/test · /u/guest (nothing is saved).',
     ],
     example: 'Examples',
   },
@@ -205,7 +207,6 @@ const BANNER_W = Math.max(...BANNER.map((l) => l.length))
 function header(c: Ctx, title?: string): string[] {
   const out = ['', fadeLine(c.s), ...BANNER.map((l) => paint(c.s, 'cyan', center(l.padEnd(BANNER_W))))]
   out.push(paint(c.s, 'magenta', center('F U T U R S   O U B L I É S')), fadeLine(c.s))
-  out.push(paint(c.s, 'grey', center(`${c.lang === 'en' ? 'profile' : 'profil'}: ${c.profile}  (/u/test · /u/final · /u/guest)`)))
   if (isGuest(c.profile))
     out.push(paint(c.s, 'grey', center(c.lang === 'en' ? 'guest: nothing is saved' : 'invité : rien n’est enregistré')))
   if (title) out.push('', paint(c.s, 'bold', divider(title)))
@@ -246,8 +247,9 @@ function listing(c: Ctx, list: Exhibit[]): string[] {
 
 function home(c: Ctx): string[] {
   const out = header(c)
-  out.push('', paint(c.s, 'bold', center(c.t.tagline)), '')
-  for (const p of c.t.intro) out.push(...wrap(p), '')
+  out.push('')
+  for (const p of c.t.purpose) out.push(p) // exactly three lines, never wrapped (each fits in 80 columns)
+  out.push('')
   out.push(paint(c.s, 'bold', divider(c.t.commands, '─')), '')
   for (const [cmd, what] of c.t.cmds) {
     const lines = cmd.startsWith('-d')
@@ -255,6 +257,7 @@ function home(c: Ctx): string[] {
       : curl(`${c.site}${cmd === '/' ? '' : cmd}`)
     for (const l of lines) out.push(paint(c.s, 'green', l))
     out.push(`    ${what}`)
+    if (cmd.startsWith('-d')) out.push(paint(c.s, 'yellow', `    ${c.t.afterRestore}`))
   }
   out.push('', ...wrap(c.t.options).map((l) => paint(c.s, 'grey', l)), '')
   out.push(paint(c.s, 'dim', center(c.t.cryptic)))
@@ -325,12 +328,15 @@ function memoryPage(c: Ctx): string[] {
   return out
 }
 
+/** « text » : the spaces inside French quotes are non-breaking, so the wrapper never splits a quote mark off. */
+const nbspQuotes = (t: string): string => t.replace(/«\s+/g, '«\u00a0').replace(/\s+»/g, '\u00a0»')
+
 function journalPage(c: Ctx): string[] {
   const out = header(c, c.t.journalTitle)
   out.push('')
   for (const j of JOURNAL) {
     out.push(paint(c.s, 'yellow', `[${j.date}]`))
-    out.push(...wrap(j[c.lang], WRAP, '  '), '')
+    out.push(...wrap(nbspQuotes(j[c.lang]), WRAP, '  '), '')
   }
   out.push(...footer(c))
   return out

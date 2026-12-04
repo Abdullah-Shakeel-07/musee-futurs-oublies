@@ -5,6 +5,7 @@ import { useT } from '../i18n'
 import { useMuseumStore } from '../store/useMuseumStore'
 import { EXHIBITS } from '../data/exhibits'
 import { useUiStore } from '../store/useUiStore'
+import { SharedMemorySummary } from './SharedMemory'
 
 export function MemoryMeter({ compact = false }: { compact?: boolean }) {
   const t = useT()
@@ -51,7 +52,7 @@ export function MemoryMeter({ compact = false }: { compact?: boolean }) {
             transition={{ duration: off ? 0 : 0.8, ease: 'easeOut' }}
           />
         </div>
-
+        {!compact && <SharedMemorySummary className="mt-1.5 text-center" />}
       </div>
     </section>
   )

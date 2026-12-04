@@ -54,6 +54,12 @@ export interface LlmOptions {
   timeoutMs?: number
 }
 
+/** Server-side log only (no key, no visitor text): why the model was not used. */
+function fail(provider: Provider, status: number, body: string): null {
+  console.error(`[llm] ${provider} HTTP ${status}: ${body.slice(0, 200)}`)
+  return null
+}
+
 /** Returns the model's text, or null (no key, budget spent, timeout, API error). Never throws. */
 export async function callLlm({ system, user, maxTokens = 350, timeoutMs = 12_000 }: LlmOptions): Promise<string | null> {
   const provider = pick()
@@ -69,7 +75,7 @@ export async function callLlm({ system, user, maxTokens = 350, timeoutMs = 12_00
         headers: { 'content-type': 'application/json', 'x-api-key': env('ANTHROPIC_API_KEY')!, 'anthropic-version': '2023-06-01' },
         body: JSON.stringify({ model: modelOf(provider), max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }),
       })
-      if (!res.ok) return null
+      if (!res.ok) return fail(provider, res.status, await res.text())
       const data = (await res.json()) as { content?: { type: string; text?: string }[] }
       return data.content?.find((c) => c.type === 'text')?.text ?? null
     }
@@ -87,10 +93,12 @@ export async function callLlm({ system, user, maxTokens = 350, timeoutMs = 12_00
         ...(azure ? {} : { model: modelOf(provider) }),
         max_tokens: maxTokens,
         temperature: 0.4,
+        // gpt-oss models "think" before answering: keep it short so the answer fits in max_tokens
+        ...(/gpt-oss/.test(modelOf(provider)) ? { reasoning_effort: 'low' } : {}),
         messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
       }),
     })
-    if (!res.ok) return null
+    if (!res.ok) return fail(provider, res.status, await res.text())
     const data = (await res.json()) as { choices?: { message?: { content?: string } }[] }
     return data.choices?.[0]?.message?.content ?? null
   } catch {
