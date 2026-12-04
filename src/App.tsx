@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { DonateButton, ExitButton, JournalButton, MapButton, TourButton } from './components/ActionButtons'
 import { EchoHost } from './components/echo/EchoHost'
 import { EchoAbout } from './components/EchoAbout'
 import { DonateModal } from './components/DonateModal'
 import { Footer } from './components/Footer'
+import { GlNotice } from './components/GlNotice'
 import { Header } from './components/Header'
 import { LiveRegion } from './components/LiveRegion'
 import { LoadingScreen } from './components/LoadingScreen'
@@ -36,12 +37,26 @@ import { useT } from './i18n'
 import { useFragmentWatcher } from './lib/fragments'
 import { useJourneyTracker } from './lib/journey'
 import { useMuseumStore } from './store/useMuseumStore'
-import { useUiStore } from './store/useUiStore'
+import { fallbackTo2d, useUiStore } from './store/useUiStore'
 
 // three.js is only downloaded when the 3D museum is shown
 const MuseumScene = lazy(() => import('./three/MuseumScene'))
 
 const DECAY_INTERVAL_MS = 30_000
+
+/** The 3D view (or its download) failed: fall back to the 2D view with an explanation, never a blank page. */
+class View3dBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  componentDidCatch() {
+    fallbackTo2d()
+  }
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
+}
 
 /** The main hall in the accessible view: same exhibits, stations and missions as the 3D hall. */
 function HallPage2D() {
@@ -142,9 +157,11 @@ function Museum() {
           transition={{ duration: off ? 0 : 0.35 }}
         >
           {view === '3d' ? (
-            <Suspense fallback={<LoadingScreen />}>
-              <MuseumScene />
-            </Suspense>
+            <View3dBoundary>
+              <Suspense fallback={<LoadingScreen />}>
+                <MuseumScene />
+              </Suspense>
+            </View3dBoundary>
           ) : (
             <Page2D />
           )}
@@ -159,6 +176,7 @@ function Museum() {
       <PortalFlash />
       <FragmentFlash />
       <SceneFade />
+      <GlNotice />
       <LiveRegion />
     </MotionConfig>
   )

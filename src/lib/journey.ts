@@ -5,7 +5,7 @@ import { useMuseumStore } from '../store/useMuseumStore'
 import { useUiStore } from '../store/useUiStore'
 import { openEcho } from './echoSignals'
 import { archiveOpenFor } from './storyRules'
-import { goScene, jumpTo, leaveMuseum, openStation } from './scenes'
+import { goScene, goToArchive, jumpTo, openStation } from './scenes'
 
 /** The seven stops of the visit, in story order. */
 export type JourneyId = 'vault' | 'gallery' | 'wall' | 'salon' | 'terminal' | 'echo' | 'archive'
@@ -36,7 +36,8 @@ export function journeyStates(
   const out = {} as Record<JourneyId, JourneyState>
   for (const s of JOURNEY) {
     const done = s.fragment ? found.includes(s.fragment) : s.id === 'echo' ? !!seen['echo-asked'] : finished
-    out[s.id] = done ? 'done' : seen[s.id] ? 'found' : 'locked'
+    // the Archive door counts as discovered as soon as it is open (so its icon can be clicked)
+    out[s.id] = done ? 'done' : seen[s.id] || (s.id === 'archive' && archiveOpenFor(found)) ? 'found' : 'locked'
   }
   return out
 }
@@ -44,7 +45,6 @@ export function journeyStates(
 /** Takes the visitor to a discovered stop (or opens it in the 2D view). */
 export function flyToJourney(id: JourneyId) {
   const ui = useUiStore.getState()
-  const m = useMuseumStore.getState()
   const inHall = () => useUiStore.getState().landed && useMuseumStore.getState().scene === 'hall'
   const needHall = (go: () => void) => {
     ui.setPanel(null)
@@ -64,8 +64,8 @@ export function flyToJourney(id: JourneyId) {
     case 'terminal':
       return needHall(() => openStation(id))
     case 'archive':
-      if (archiveOpenFor(m.fragmentsFound)) needHall(() => leaveMuseum())
-      return
+      ui.setPanel(null)
+      return goToArchive() // says what is missing when the door is still closed
   }
 }
 

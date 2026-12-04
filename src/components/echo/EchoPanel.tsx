@@ -153,12 +153,14 @@ export function EchoPanel() {
     log.current?.scrollTo({ top: log.current.scrollHeight })
   }, [chat.length, busy])
 
-  // focus the input on open, give the focus back on close; Escape closes while the focus is inside
+  // focus the input on open, give the focus back on close; Escape closes ÉCHO first (it is on top), wherever the focus is
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null
     root.current?.querySelector<HTMLElement>('[data-primary]')?.focus()
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && root.current?.contains(document.activeElement)) {
+      const u = useUiStore.getState()
+      if (u.settingsOpen || u.donateOpen || u.onboardingOpen || u.howOpen) return // that dialog is on top: it closes first
+      if (e.key === 'Escape') {
         e.preventDefault()
         e.stopPropagation()
         closeEcho()
@@ -209,6 +211,7 @@ export function EchoPanel() {
       ref={root}
       role="dialog"
       aria-modal="false"
+      data-echo
       aria-label={t.echo.name}
       className="fixed inset-x-0 bottom-0 z-[60] flex max-h-[46svh] flex-col rounded-t-2xl border border-white/20 bg-night/95 shadow-2xl backdrop-blur sm:inset-x-auto sm:right-3 sm:bottom-3 sm:max-h-[min(540px,calc(100svh-6rem))] sm:w-[360px] sm:rounded-2xl"
     >

@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useT } from '../i18n'
+import { useExitOpen } from '../lib/progress'
+import { leaveMuseum } from '../lib/scenes'
 import { useMuseumStore } from '../store/useMuseumStore'
 import { useUiStore } from '../store/useUiStore'
 import { END_YEAR, NOW_YEAR, ROOM_COLORS, START_YEAR, yearToZ, zToYear, type Placed } from './layout'
@@ -13,6 +15,7 @@ export function Minimap({ placed }: { placed: Placed[] }) {
   const t = useT()
   const lang = useMuseumStore((s) => s.language)
   const year = useUiStore((s) => s.currentYear)
+  const exitOpen = useExitOpen()
   const track = useRef<HTMLDivElement>(null)
   const marker = useRef<HTMLDivElement>(null)
 
@@ -39,7 +42,7 @@ export function Minimap({ placed }: { placed: Placed[] }) {
 
   return (
     <div className="pointer-events-auto bg-gradient-to-t from-night/90 to-transparent px-8 pt-6 pb-4">
-      <div className="mx-auto max-w-4xl">
+      <div className="relative mx-auto max-w-4xl">
         <div
           ref={track}
           role="slider"
@@ -109,6 +112,18 @@ export function Minimap({ placed }: { placed: Placed[] }) {
           </span>
           <span className="absolute right-0">{END_YEAR}</span>
         </div>
+      {exitOpen && (
+        // the open Archive door, marked at the end of the gallery
+        <button
+          type="button"
+          onClick={leaveMuseum}
+          aria-label={t.exitEnter}
+          title={t.exitHallLabel}
+          className="pointer-events-auto absolute -top-9 right-0 grid size-11 translate-x-1/2 place-items-center rounded-full border-2 border-memory bg-night/80 text-lg shadow-[0_0_18px_rgba(196,181,253,0.9)] hover:bg-memory/30 motion-safe:animate-pulse"
+        >
+          <span aria-hidden="true">🌌</span>
+        </button>
+      )}
       </div>
     </div>
   )

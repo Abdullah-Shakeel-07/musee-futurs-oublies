@@ -11,7 +11,6 @@ import { useMotionOff } from '../hooks/useMotionOff'
 import { echoWrongAnswer } from '../lib/echoSignals'
 import { inField } from '../lib/keys'
 import { useMuseumStore } from '../store/useMuseumStore'
-import { useUiStore } from '../store/useUiStore'
 import { sfx } from './sfx'
 import type { GameProps } from './types'
 
@@ -591,9 +590,11 @@ export function WallGame({ onWin, won, lang }: GameProps) {
           g.keys[side] = false // always release, wherever the focus is now
           return
         }
-        if (inField(e) || e.ctrlKey || e.metaKey || e.altKey || useUiStore.getState().echoOpen) return
+        if (inField(e) || e.ctrlKey || e.metaKey || e.altKey) return
         g.keys[side] = true
         e.preventDefault()
+      } else if (inField(e)) {
+        return // typing in a field or in ÉCHO: Space and P are letters, not game keys
       } else if (e.code === 'Space' && tag !== 'BUTTON') {
         e.preventDefault()
         if (e.type === 'keydown') launch()
@@ -656,9 +657,11 @@ export function WallGame({ onWin, won, lang }: GameProps) {
         <button type="button" className={btn} onClick={togglePause}>
           {hud.paused ? `▶ ${t.resume}` : `⏸ ${t.pause}`}
         </button>
-        <button type="button" className={btn} onClick={() => winRef.current()}>
-          ⏭ {t.skip}
-        </button>
+        {!won && (
+          <button type="button" className={btn} onClick={() => winRef.current()}>
+            ⏭ {t.skip}
+          </button>
+        )}
         {hud.finished && (
           <button
             type="button"

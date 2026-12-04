@@ -64,6 +64,9 @@ export function useFragmentWatcher() {
     if (exitOpen && !wasOpen.current) {
       const lang = useMuseumStore.getState().language
       useUiStore.getState().announce(STRINGS[lang].exitOpenMsg)
+      // ÉCHO says it too (a bubble above its device), unless it was silenced
+      if (!useMuseumStore.getState().echoSilent)
+        useUiStore.setState((u) => ({ echoBubble: { text: STRINGS[lang].exitOpenMsg, n: (u.echoBubble?.n ?? 0) + 1, ms: 9000 } }))
     }
     wasOpen.current = exitOpen
   }, [exitOpen])

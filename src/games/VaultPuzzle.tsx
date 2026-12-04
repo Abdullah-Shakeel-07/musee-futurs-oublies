@@ -232,7 +232,7 @@ const clockText = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Ma
 const btn =
   'rounded-lg border border-white/30 bg-white/5 px-3 py-2 text-sm font-semibold text-white hover:bg-white/10 focus-visible:ring-4 focus-visible:ring-amber-200 focus-visible:outline-none disabled:opacity-50'
 
-export function VaultPuzzle({ onSolve, lang, replay = false }: VaultPuzzleProps) {
+export function VaultPuzzle({ onSolve, lang, replay = false, onDone }: VaultPuzzleProps) {
   const t = TEXT[lang]
   const off = useMotionOff()
   const [stage, setStage] = useState(0)
@@ -248,6 +248,17 @@ export function VaultPuzzle({ onSolve, lang, replay = false }: VaultPuzzleProps)
   const drag = useRef<{ a: number; r: number } | null>(null)
   const svg = useRef<SVGSVGElement>(null)
   const heading = useRef<HTMLParagraphElement>(null)
+
+  // solved but the dialog is closed before "Open the vault": the vault opens anyway (the work is never lost)
+  const pending = useRef<(() => void) | null>(null)
+  useEffect(() => {
+    pending.current = phase === 'solved' && !replay ? onSolve : null
+  })
+  useEffect(() => () => pending.current?.(), [])
+  const solve = () => {
+    pending.current = null
+    onSolve()
+  }
 
   const S = t.stages[stage]
   const isLog = !!S.log
@@ -311,6 +322,7 @@ export function VaultPuzzle({ onSolve, lang, replay = false }: VaultPuzzleProps)
     } else {
       setFeedback({ kind: 'ok', text: t.solved })
       setPhase('solved')
+      onDone?.()
       sfx.win()
     }
   }
@@ -357,7 +369,7 @@ export function VaultPuzzle({ onSolve, lang, replay = false }: VaultPuzzleProps)
         <button
           type="button"
           data-primary
-          onClick={onSolve}
+          onClick={solve}
           className="mt-4 w-full rounded-full bg-memory px-6 py-2.5 font-bold text-night hover:bg-white focus-visible:ring-4 focus-visible:ring-amber-200 focus-visible:outline-none"
         >
           {replay ? t.replayDone : `🔓 ${t.open}`}
@@ -417,8 +429,8 @@ export function VaultPuzzle({ onSolve, lang, replay = false }: VaultPuzzleProps)
         <div className="mt-2 rounded-xl border border-white/20 p-3">
           <p className="mb-2 text-xs tracking-wider text-slate-300 uppercase">{t.logLabel}</p>
           <ul aria-label={t.logAria} className="overflow-x-auto rounded-lg bg-black/40 p-2 font-mono text-[10px] leading-relaxed text-emerald-200 sm:text-[11px]">
-            {S.log!.map((line) => (
-              <li key={line} className="whitespace-pre">
+            {S.log!.map((line, i) => (
+              <li key={i} className="whitespace-pre">
                 {line}
               </li>
             ))}

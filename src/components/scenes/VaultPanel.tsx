@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { VaultPuzzle } from '../../games/VaultPuzzle'
 import { useActiveScene } from '../../hooks/useActiveScene'
 import { useT } from '../../i18n'
@@ -19,6 +20,7 @@ export function VaultPanel({ onUnlock }: VaultPanelProps) {
   const unlocked = useMuseumStore((s) => s.vaultUnlocked)
   const lang = useMuseumStore((s) => s.language)
   const scene = useActiveScene()
+  const [solved, setSolved] = useState(false)
 
   if (unlocked && scene === 'lobby') {
     return (
@@ -46,9 +48,10 @@ export function VaultPanel({ onUnlock }: VaultPanelProps) {
     <PanelShell title={t.cyberTitle} subtitle={t.cyberSub} icon="🔐" onClose={closePanel} initial="[data-primary]">
       <p className="leading-relaxed text-slate-100">{t.vaultText}</p>
 
-      <VaultPuzzle lang={lang} onSolve={() => onUnlock('puzzle')} />
+      <VaultPuzzle lang={lang} onSolve={() => onUnlock('puzzle')} onDone={() => setSolved(true)} />
 
-      <div className="mt-5 flex flex-col gap-2">
+      {/* once the 3 puzzles are solved, "Open the vault" is the only action left */}
+      <div className={`mt-5 flex flex-col gap-2 ${solved ? 'hidden' : ''}`}>
         <button
           type="button"
           onClick={() => onUnlock('pass')}

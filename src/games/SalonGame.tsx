@@ -82,9 +82,11 @@ export function SalonGame({ onWin, won, lang }: GameProps) {
       <div className="mt-4">
         {tab === 'cards' ? <RealOrInvented lang={lang} onFinish={onWin} /> : <Wheel lang={lang} />}
       </div>
-      <button type="button" onClick={onWin} className="mt-4 text-xs text-slate-300 underline hover:text-white">
-        ⏭ {t.skip}
-      </button>
+      {!won && (
+        <button type="button" onClick={onWin} className="mt-3 min-h-11 px-2 text-sm text-slate-300 underline hover:text-white">
+          ⏭ {t.skip}
+        </button>
+      )}
     </div>
   )
 }

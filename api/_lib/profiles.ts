@@ -47,10 +47,18 @@ export const json = (data: unknown, status = 200, headers: Record<string, string
 const hits = new Map<string, { n: number; t: number }>()
 export function limited(request: Request, max = 90, windowMs = 60_000): boolean {
   const ip = (request.headers.get('x-forwarded-for') ?? 'local').split(',')[0].trim()
+  // one counter per visitor AND per endpoint: the progress polling must not use up the budget of /api/fakes or /api/echo
+  let path = ''
+  try {
+    path = new URL(request.url).pathname
+  } catch {
+    // relative URL (tests): one shared bucket
+  }
+  const key = `${ip} ${path}`
   const now = Date.now()
-  const h = hits.get(ip)
+  const h = hits.get(key)
   if (!h || now - h.t > windowMs) {
-    hits.set(ip, { n: 1, t: now })
+    hits.set(key, { n: 1, t: now })
     return false
   }
   h.n += 1

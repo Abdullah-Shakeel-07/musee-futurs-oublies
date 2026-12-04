@@ -239,10 +239,10 @@ export function nextTour() {
 if (typeof window !== 'undefined') {
   // Esc stops the tour
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && ui().tourActive && !isModalOpen(ui())) stopTour()
+    if (e.key === 'Escape' && ui().tourActive && !isModalOpen(ui()) && !ui().echoOpen) stopTour()
   })
   useUiStore.subscribe((s, prev) => {
     if (s.view !== prev.view) stopTour() // the two views cannot be toured at once
-    if (isModalOpen(s) && !isModalOpen(prev)) pauseTour() // don't talk over a dialog
+    if ((isModalOpen(s) && !isModalOpen(prev)) || (s.echoOpen && !prev.echoOpen)) pauseTour() // don't talk over a dialog or ÉCHO
   })
 }

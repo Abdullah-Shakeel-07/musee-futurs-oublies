@@ -13,7 +13,7 @@ import { OutroUI } from '../components/scenes/OutroUI'
 import { StairsUI } from '../components/scenes/StairsUI'
 import { useT } from '../i18n'
 import { useMuseumStore } from '../store/useMuseumStore'
-import { isModalOpen, useUiStore } from '../store/useUiStore'
+import { fallbackTo2d, isModalOpen, useUiStore } from '../store/useUiStore'
 import { AccessibleList } from './AccessibleList'
 import { ExhibitOverlay } from './ExhibitOverlay'
 import { Hud } from './Hud'
@@ -53,7 +53,6 @@ export default function MuseumScene() {
   const lang = useMuseumStore((s) => s.language)
   const donated = useMuseumStore((s) => s.donated)
   const motionOff = useMotionOff()
-  const setView = useUiStore((s) => s.setView)
   const announce = useUiStore((s) => s.announce)
   const introDone = useUiStore((s) => s.introDone)
   const scene = useActiveScene()
@@ -186,7 +185,7 @@ export default function MuseumScene() {
   return (
     <div className="fixed inset-0 overflow-hidden bg-night">
       <div ref={wrap} aria-hidden="true" className="absolute inset-0 touch-none">
-        <SceneBoundary onError={() => setView('2d')}>
+        <SceneBoundary onError={fallbackTo2d}>
           <Canvas
             frameloop={visible ? 'always' : 'never'}
             dpr={[1, 1.5]}
@@ -194,7 +193,7 @@ export default function MuseumScene() {
             camera={{ position: [0, 2.5, 17], fov: 56, near: 0.1, far: 500 }}
             onCreated={({ gl }) =>
               // R3F also "loses" the context when the canvas is unmounted on purpose (e.g. a trip to /echo): only a still-attached canvas means a real loss
-              gl.domElement.addEventListener('webglcontextlost', () => gl.domElement.isConnected && setView('2d'))
+              gl.domElement.addEventListener('webglcontextlost', () => gl.domElement.isConnected && fallbackTo2d())
             }
           >
             {/* Waits for the font and builds the whole scene before showing it */}

@@ -21,25 +21,30 @@ const t = () => STRINGS[useMuseumStore.getState().language]
 export const calmMotion = () =>
   useMuseumStore.getState().reducedMotion || systemPrefersReducedMotion()
 
-let switching = false
+/** Time the current scene change started (0 = none). A change never blocks the next one for more than 2 s. */
+let switching = 0
 
 /** Fades to a veil, swaps the scene while it is opaque, then fades back. */
 export function goScene(next: Scene, veil: 'dark' | 'light' = 'dark') {
-  if (switching) return
-  switching = true
+  if (switching && performance.now() - switching < 2000) return
+  switching = performance.now()
   useUiStore.setState({ veil })
   window.setTimeout(
     () => {
-      stopTour()
-      useMuseumStore.getState().setScene(next)
-      useUiStore.setState({ landed: true, panel: null, echoOpen: false, openId: null, focusedId: null })
-      resetCine()
-      nav.exiting = false
-      useUiStore.getState().announce(t().sceneAnnounce(t().sceneNames[next]), true)
-      window.setTimeout(() => {
-        useUiStore.setState({ veil: null })
-        switching = false
-      }, 80)
+      try {
+        stopTour()
+        useMuseumStore.getState().setScene(next)
+        useUiStore.setState({ landed: true, panel: null, echoOpen: false, openId: null, focusedId: null, settingsOpen: false, howOpen: false })
+        resetCine()
+        nav.exiting = false
+        useUiStore.getState().announce(t().sceneAnnounce(t().sceneNames[next]), true)
+      } finally {
+        // whatever happens, the veil lifts and the next scene change is allowed
+        window.setTimeout(() => {
+          useUiStore.setState({ veil: null })
+          switching = 0
+        }, 80)
+      }
     },
     calmMotion() ? 90 : 450,
   )
@@ -65,8 +70,13 @@ export function unlockVaultFlow() {
   useMuseumStore.getState().unlockVault()
   ui.setPanel(null)
   ui.announce(t().vaultUnlocking, true)
-  if (ui.view === '3d' && !calmMotion()) cine.vaultOpening = true // LobbyScene plays it, then enters the hall
-  else goScene('hall', 'light')
+  if (ui.view === '3d' && !calmMotion()) {
+    cine.vaultOpening = true // LobbyScene plays it, then enters the hall
+    // safety net: if the animation cannot finish (hidden tab, 3D lost…), enter the hall anyway
+    window.setTimeout(() => {
+      if (!(useUiStore.getState().landed && useMuseumStore.getState().scene === 'hall')) goScene('hall', 'light')
+    }, 6500)
+  } else goScene('hall', 'light')
 }
 
 /** The visitor's choice to leave through the exit portal. */
@@ -78,13 +88,22 @@ export function leaveMuseum() {
   }
   ui.setOpenId(null)
   ui.setPanel(null)
-  if (ui.view === '3d' && !calmMotion() && !nav.exiting) {
+  const inArchive = () => useUiStore.getState().landed && useMuseumStore.getState().scene === 'archive'
+  if (ui.view === '3d' && !calmMotion()) {
+    if (nav.exiting) return // already flying through the portal
     stopTour()
     nav.exiting = true
     nav.exitT = 0
     burstApi.spawn(0, 2.6, -98.5, '#c4b5fd', 120)
     useUiStore.setState((s) => ({ portalPulse: s.portalPulse + 1 }))
-  } else if (ui.view === '2d' || calmMotion()) {
+    // safety net: if the 3D flight cannot finish (hidden tab, scene not drawn…), go anyway
+    window.setTimeout(() => {
+      if (!inArchive()) {
+        nav.exiting = false
+        goScene('archive', 'light')
+      }
+    }, 3500)
+  } else {
     goScene('archive', 'light')
   }
 }
@@ -95,7 +114,7 @@ export function resetAll() {
   useMuseumStore.getState().resetVisit()
   resetCine()
   nav.exiting = false
-  useUiStore.setState({ openId: null, focusedId: null, panel: null, landed: false, veil: null, echoOpen: false, echoPulse: false, echoBubble: null, echoChat: [], explainedId: null })
+  useUiStore.setState({ openId: null, focusedId: null, panel: null, landed: false, veil: null, echoOpen: false, echoPulse: false, echoBubble: null, echoChat: [], explainedId: null, journeyNew: [], celebration: null, echoHintReadyAt: 0, archiveReread: null, archiveRevealed: false, howOpen: false })
   useUiStore.getState().announce(t().resetDone)
 }
 
@@ -126,4 +145,25 @@ export function jumpTo(kind: 'plaza' | 'start' | 'now' | 'end') {
       scrollToElement(id)
     }
   }, delay)
+}
+
+/** Settings escape hatch: back to the landing scene, progress kept ("Continue the visit" resumes). */
+export function backToEntrance() {
+  stopTour()
+  resetCine()
+  nav.exiting = false
+  useUiStore.setState({ landed: false, panel: null, openId: null, focusedId: null, echoOpen: false, settingsOpen: false, veil: null })
+  useUiStore.getState().announce(t().sceneAnnounce(t().sceneNames.entrance), true)
+}
+
+/** Settings / Journey escape hatch: straight to the Final Archive once it is open (otherwise says what is missing). */
+export function goToArchive() {
+  if (!isExitOpen()) {
+    useUiStore.getState().announce(t().exitClosed)
+    return
+  }
+  const here = useUiStore.getState().landed ? useMuseumStore.getState().scene : 'entrance'
+  if (here === 'archive') return
+  if (here === 'hall') leaveMuseum()
+  else goScene('archive', 'light')
 }

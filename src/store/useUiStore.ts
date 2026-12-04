@@ -46,6 +46,8 @@ interface UiState {
   celebration: { id: string; n: number } | null
   // --- ÉCHO (AI companion) ---
   echoOpen: boolean
+  /** The 3D view stopped (crash or lost WebGL): the 2D view shows a short explanation */
+  glLost: boolean
   /** The "How does ÉCHO work?" page, shown inside the museum (so nothing resets) */
   howOpen: boolean
   /** Journey stations just discovered (drives the "New!" badge) */
@@ -95,7 +97,10 @@ export interface EchoEntry {
 
 let n = 0
 
-/** True while any modal dialog is open (3D controls and the tour stand still). */
+/**
+ * True while a blocking dialog is open (3D controls stand still).
+ * ÉCHO is not one: it is a side drawer (it can be minimised) and the museum stays usable around it.
+ */
 export const isModalOpen = (s: {
   donateOpen: boolean
   onboardingOpen: boolean
@@ -103,7 +108,7 @@ export const isModalOpen = (s: {
   panel: PanelId | null
   echoOpen?: boolean
   howOpen?: boolean
-}) => s.donateOpen || s.onboardingOpen || s.settingsOpen || s.panel !== null || !!s.echoOpen || !!s.howOpen
+}) => s.donateOpen || s.onboardingOpen || s.settingsOpen || s.panel !== null || !!s.howOpen
 
 /** 3D by default — unless WebGL is missing or the visitor prefers reduced motion. */
 const initialView = (): View =>
@@ -111,6 +116,10 @@ const initialView = (): View =>
   !(useMuseumStore.getState().reducedMotion || systemPrefersReducedMotion())
     ? '3d'
     : '2d'
+
+/** The 3D view failed: switch to the 2D view (same store, so nothing is lost) and explain why. */
+export const fallbackTo2d = () =>
+  useUiStore.setState({ view: '2d', glLost: true, openId: null, focusedId: null, panel: null })
 
 export const useUiStore = create<UiState>()((set) => ({
   view: initialView(),
@@ -137,6 +146,7 @@ export const useUiStore = create<UiState>()((set) => ({
   veil: null,
   celebration: null,
   echoOpen: false,
+  glLost: false,
   howOpen: false,
   journeyNew: [],
   echoPulse: false,
@@ -154,7 +164,7 @@ export const useUiStore = create<UiState>()((set) => ({
   setOnboardingOpen: (onboardingOpen) => set({ onboardingOpen }),
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
   setPanel: (panel) => set({ panel }),
-  setView: (view) => set({ view, openId: null, focusedId: null }),
+  setView: (view) => set({ view, openId: null, focusedId: null, ...(view === '3d' ? { glLost: false } : {}) }),
   setFilter: (filter) => set({ filter }),
   setHighlight: (highlightId) => set({ highlightId }),
   // The invisible suffix lets screen readers re-announce an identical message

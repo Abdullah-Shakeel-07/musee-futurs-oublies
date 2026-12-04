@@ -3,7 +3,7 @@ import { useMotionOff } from '../hooks/useMotionOff'
 import { useT } from '../i18n'
 import { fragmentColor } from '../lib/archive'
 import { JOURNEY, flyToJourney, journeyStates, type JourneyId } from '../lib/journey'
-import { useFragments } from '../lib/progress'
+import { HALL_NEEDED, hallCount, useExitOpen, useFragments } from '../lib/progress'
 import { useMuseumStore } from '../store/useMuseumStore'
 import { useUiStore } from '../store/useUiStore'
 
@@ -26,6 +26,14 @@ export function Hotbar({ chips = true }: { chips?: boolean }) {
   const [tip, setTip] = useState<Tip | null>(null)
   const pointer = useRef<string>('mouse')
   const states = journeyStates(seen, found, finished)
+  const archiveOpen = useExitOpen()
+  // the Archive stop says plainly whether it is open, or how many fragments are still missing
+  const statusOf = (id: JourneyId, state: 'locked' | 'found' | 'done') =>
+    id === 'archive' && state !== 'done'
+      ? archiveOpen
+        ? t.objArchiveShort
+        : t.archiveMissing(Math.max(1, HALL_NEEDED - hallCount(found)))
+      : j.status[state]
   const j = t.journey
 
   const show = (id: Tip['id'], el: HTMLElement) => {
@@ -45,7 +53,7 @@ export function Hotbar({ chips = true }: { chips?: boolean }) {
         {JOURNEY.map((s) => {
           const state = states[s.id]
           const name = j.stations[s.id].name
-          const label = `${name} — ${j.status[state]}${fresh.includes(s.id) ? ` — ${j.isNew}` : ''}`
+          const label = `${name} — ${statusOf(s.id, state)}${fresh.includes(s.id) ? ` — ${j.isNew}` : ''}`
           const color = s.fragment ? fragmentColor(s.fragment) : s.id === 'echo' ? '#7dd3fc' : '#c4b5fd'
           return (
             <li key={s.id} className="relative">
@@ -54,8 +62,8 @@ export function Hotbar({ chips = true }: { chips?: boolean }) {
                 aria-label={label}
                 aria-describedby={tip?.id === s.id ? 'journey-tip' : undefined}
                 aria-disabled={state === 'locked'}
-                className={`mc-slot ${state === 'locked' ? 'cursor-default' : 'cursor-pointer'} ${state === 'done' ? '' : ''}`}
-                style={state !== 'locked' ? { borderColor: color, boxShadow: `0 0 10px ${color}88` } : undefined}
+                className={`mc-slot ${state === 'locked' ? 'cursor-default' : 'cursor-pointer'} ${s.id === 'archive' && state === 'found' && !off ? 'animate-pulse' : ''}`}
+                style={state !== 'locked' ? { borderColor: color, boxShadow: `0 0 ${s.id === 'archive' && state === 'found' ? 16 : 10}px ${color}${s.id === 'archive' && state === 'found' ? 'cc' : '88'}` } : undefined}
                 onPointerDown={(e) => (pointer.current = e.pointerType)}
                 onMouseEnter={(e) => show(s.id, e.currentTarget)}
                 onFocus={(e) => show(s.id, e.currentTarget)}
@@ -127,7 +135,7 @@ export function Hotbar({ chips = true }: { chips?: boolean }) {
                 </p>
                 <p className={`mt-1.5 font-semibold ${stopState === 'done' ? 'text-emerald-300' : stopState === 'found' ? 'text-past' : 'text-slate-400'}`}>
                   {stopState === 'done' ? '✓ ' : ''}
-                  {j.status[stopState]}
+                  {statusOf(stop.id, stopState)}
                   {stopState !== 'locked' && <span className="font-normal text-slate-300"> · {j.go} ↵</span>}
                 </p>
               </>

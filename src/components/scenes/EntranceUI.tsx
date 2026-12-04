@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useT } from '../../i18n'
 import { calmMotion, goScene, resetAll } from '../../lib/scenes'
+import { archiveOpenFor } from '../../lib/storyRules'
 import { playSweep } from '../../three/ambient'
 import { cine } from '../../three/cine'
 import { useMuseumStore } from '../../store/useMuseumStore'
@@ -20,9 +21,10 @@ export function EntranceUI() {
   const [name, setName] = useState('') // always empty by default: empty means "Voyageur / Traveller"
   const [confirm, setConfirm] = useState(false)
   const enterBtn = useRef<HTMLButtonElement>(null)
+  const resumeBtn = useRef<HTMLButtonElement>(null)
 
-  useEffect(() => enterBtn.current?.focus(), [])
-
+  // one clear action: "Continue the visit" when there is a saved visit, otherwise "Enter"
+  useEffect(() => (hasProgress ? resumeBtn.current : enterBtn.current)?.focus(), []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const enter = () => {
     setOpening(true)
@@ -34,12 +36,36 @@ export function EntranceUI() {
       useUiStore.setState({ landed: true })
       cine.doorsOpening = true
       playSweep(true, 2.4)
+      // safety net: if the 3D doors cannot finish (hidden tab, 3D lost…), go down the stairs anyway
+      window.setTimeout(() => {
+        if (useMuseumStore.getState().scene === 'entrance') goScene('stairs', 'light')
+      }, 5000)
     } else {
       useMuseumStore.getState().setScene('entrance')
       goScene('stairs', 'light')
     }
   }
-  const resume = () => goScene(saved === 'outro' || saved === 'archive' ? 'hall' : saved === 'entrance' || saved === 'stairs' ? 'lobby' : saved)
+  // back to where the visitor was (the Archive only if its door is still open)
+  const resume = () => {
+    const found = useMuseumStore.getState().fragmentsFound
+    goScene(saved === 'entrance' || saved === 'stairs' ? 'lobby' : saved === 'archive' && !archiveOpenFor(found) ? 'hall' : saved)
+  }
+
+  const enterEl = (
+    <button
+      ref={enterBtn}
+      type="button"
+      disabled={opening}
+      onClick={enter}
+      className={
+        hasProgress
+          ? 'rounded-full border border-white/40 px-5 py-2 font-semibold text-white hover:bg-white/10 disabled:opacity-60'
+          : 'w-full max-w-xs rounded-full bg-memory px-8 py-3 text-lg font-bold text-night shadow-[0_0_30px_rgba(196,181,253,0.5)] hover:bg-white disabled:opacity-60'
+      }
+          >
+      {t.enter} →
+          </button>
+  )
 
   return (
     <Stage bottom>
@@ -91,24 +117,22 @@ export function EntranceUI() {
         <p aria-live="polite" className="mt-2 min-h-5 text-sm text-memory">{opening ? t.doorsOpening : ''}</p>
 
         <div className="mt-5 flex flex-col items-center gap-3">
-          <button
-            ref={enterBtn}
-            type="button"
-            disabled={opening}
-            onClick={enter}
-            className="w-full max-w-xs rounded-full bg-memory px-8 py-3 text-lg font-bold text-night shadow-[0_0_30px_rgba(196,181,253,0.5)] hover:bg-white disabled:opacity-60"
-          >
-            {t.enter} →
-          </button>
+          {!hasProgress && enterEl}
           {hasProgress && !opening && (
-            <div className="flex flex-wrap items-center justify-center gap-2">
+            <div className="flex w-full flex-col items-center gap-2">
               <button
+                ref={resumeBtn}
                 type="button"
                 onClick={resume}
-                className="rounded-full border border-white/40 px-5 py-2 font-semibold text-white hover:bg-white/10"
+                className="w-full max-w-xs rounded-full bg-memory px-8 py-3 text-lg font-bold text-night shadow-[0_0_30px_rgba(196,181,253,0.5)] hover:bg-white"
               >
-                {t.continueVisit}
+                {t.continueVisit} →
               </button>
+            </div>
+          )}
+          {hasProgress && enterEl}
+          {hasProgress && !opening && (
+            <div className="flex w-full flex-col items-center gap-2">
               {!confirm ? (
                 <button
                   type="button"

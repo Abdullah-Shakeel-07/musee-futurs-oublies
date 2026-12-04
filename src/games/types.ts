@@ -15,4 +15,6 @@ export interface VaultPuzzleProps {
   lang: 'fr' | 'en'
   /** Opened again from the hall map after the vault is already open: nothing is unlocked again */
   replay?: boolean
+  /** Called as soon as the 3 puzzles are solved (before the visitor presses "Open the vault") */
+  onDone?: () => void
 }

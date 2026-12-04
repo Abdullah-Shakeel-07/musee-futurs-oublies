@@ -53,6 +53,27 @@ p.rounded-full {
   font-size: 1rem;
 }
 
+/* Touch screens: every control is at least 44 × 44 px (WCAG 2.5.5). The Journey slots stay at 40 px so
+   the seven of them still fit on a 360 px phone; hidden "skip" style buttons are left alone. */
+@media (pointer: coarse) {
+  button:not(.sr-only):not(.mc-slot),
+  [role='slider']:not(.sr-only),
+  select {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .mc-slot {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+}
+@media (pointer: coarse) and (max-width: 379px) {
+  .mc-slot {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+}
+
 html {
   color-scheme: dark;
   background: var(--color-night);

@@ -62,7 +62,7 @@ export function useEchoDirector(visible: boolean) {
         useUiStore.setState({ echoPulse: true })
       }
       const u = useUiStore.getState()
-      if (m.echoSilent || u.echoBubble || u.tourActive || isModalOpen(u) || typing() || now - lastBubble < BUBBLE_GAP_MS) return
+      if (m.echoSilent || u.echoBubble || u.tourActive || isModalOpen(u) || u.echoOpen || typing() || now - lastBubble < BUBBLE_GAP_MS) return
       const obs = STRINGS[m.language].echo.obs
       say(obs[Math.floor(Math.random() * obs.length)], BUBBLE_MS)
       lastBubble = now

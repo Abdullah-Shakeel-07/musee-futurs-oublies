@@ -40,7 +40,11 @@ export function useObjective(): string {
   const found = useMuseumStore((s) => s.fragmentsFound)
   const revealed = useUiStore((s) => s.archiveRevealed)
   if (scene === 'lobby') return found.includes(REQUIRED_FRAGMENT) ? t.objEnterHall : t.objVault
-  if (scene === 'hall') return archiveOpenFor(found) ? t.objArchive : t.objHall(Math.min(HALL_NEEDED, hallCount(found)), HALL_NEEDED)
+  if (scene === 'hall') {
+    if (archiveOpenFor(found)) return t.objArchive
+    const missing = HALL_NEEDED - hallCount(found)
+    return t.objMissing(missing, HALL_FRAGMENTS.filter((id) => !found.includes(id)).map((id) => t.objPlaces[id]))
+  }
   if (scene === 'archive') return revealed ? t.objReveal : t.objFinal
   return ''
 }

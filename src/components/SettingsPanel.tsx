@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { useModal } from '../hooks/useModal'
 import { useT } from '../i18n'
-import { resetAll } from '../lib/scenes'
+import { backToEntrance, goToArchive, jumpTo, resetAll } from '../lib/scenes'
+import { HALL_NEEDED, hallCount, useExitOpen } from '../lib/progress'
 import { webglAvailable } from '../lib/webgl'
 import { setAmbient } from '../three/ambient'
 import { useMuseumStore } from '../store/useMuseumStore'
@@ -9,7 +10,7 @@ import { useProfileSession } from '../store/profileSession'
 import { useUiStore } from '../store/useUiStore'
 import type { Lang } from '../types'
 import { useActiveScene } from '../hooks/useActiveScene'
-import { DonateButton, ExitButton, MapButton, TourButton } from './ActionButtons'
+import { DonateButton, MapButton, TourButton } from './ActionButtons'
 import { SearchBox } from './SearchBox'
 
 const seg =
@@ -38,6 +39,8 @@ function Switch({ label, checked, onChange }: { label: string; checked: boolean;
 }
 
 const h = 'mt-5 mb-1 text-xs font-semibold tracking-widest text-memory uppercase'
+const goBtn =
+  'min-h-11 rounded-xl border border-white/25 px-4 py-2 text-left text-sm font-semibold text-white hover:bg-white/10 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 disabled:opacity-40'
 
 /** Settings: language, 2D/3D, readable mode, reduced motion, sound, reset (with confirmation). */
 export function SettingsPanel() {
@@ -58,6 +61,12 @@ function Panel() {
 
   const scene = useActiveScene()
   const canGl = webglAvailable()
+  const archiveOpen = useExitOpen()
+  const missing = Math.max(1, HALL_NEEDED - hallCount(useMuseumStore((s) => s.fragmentsFound)))
+  const go = (fn: () => void) => () => {
+    close()
+    fn()
+  }
   const doReset = () => {
     resetAll() // back to the landing scene
     setConfirming(false)
@@ -93,7 +102,34 @@ function Panel() {
           </button>
         </div>
 
-        {/* Everything that used to crowd the top bar: search, tour, map, offer, exit */}
+        {/* Escape hatches: always there, whatever happens in the scene */}
+        <h3 className={h}>{t.goTitle}</h3>
+        <div className="flex flex-col gap-2">
+          <button type="button" className={goBtn} onClick={go(() => jumpTo('plaza'))}>
+            🏛️ {t.goHall}
+          </button>
+          <button type="button" className={goBtn} aria-disabled={!archiveOpen} onClick={archiveOpen ? go(goToArchive) : undefined} aria-describedby={archiveOpen ? undefined : 'go-archive-missing'}>
+            🌌 {t.goArchive}
+          </button>
+          {!archiveOpen && (
+            <p id="go-archive-missing" className="-mt-1 text-xs text-slate-300">
+              🔒 {t.archiveMissing(missing)}
+            </p>
+          )}
+          {scene !== 'entrance' && (
+            <>
+              <button type="button" className={goBtn} onClick={go(backToEntrance)}>
+                🚪 {t.goEntrance}
+              </button>
+              <p className="-mt-1 text-xs text-slate-300">{t.goEntranceHint}</p>
+            </>
+          )}
+          <button type="button" className={goBtn} onClick={go(() => setView(view === '3d' ? '2d' : '3d'))} disabled={view === '2d' && !canGl}>
+            {view === '3d' ? `♿ ${t.view2d}` : `🧊 ${t.view3dShort}`}
+          </button>
+        </div>
+
+        {/* Everything that used to crowd the top bar: search, tour, map, offer */}
         <div>
           <h3 className={h}>{t.searchLabel}</h3>
           <SearchBox onPick={close} />
@@ -101,7 +137,6 @@ function Panel() {
             {scene === 'hall' && <TourButton />}
             {scene === 'hall' && <DonateButton />}
             {scene === 'hall' && <MapButton />}
-            {scene === 'hall' && <ExitButton />}
           </div>
         </div>
 
