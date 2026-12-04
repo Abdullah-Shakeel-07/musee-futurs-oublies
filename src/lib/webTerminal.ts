@@ -2,7 +2,14 @@
  * The in-browser terminal: understands a small, honest subset of `curl` and sends it to the same
  * endpoint (/api/curl) that real curl reaches, so the text is identical to what a real terminal sees.
  */
-export const SITE_HOST = 'musee-futurs-oublies.vercel.app'
+const FALLBACK_HOST = 'musee-futurs-oublies.vercel.app'
+/** The address a visitor would give to a real curl: this site's own host (the public one when running locally). */
+export function siteHost(): string {
+  if (typeof location === 'undefined') return FALLBACK_HOST
+  const h = location.host
+  return /^(localhost|127\.|\[::1\])/.test(h) ? FALLBACK_HOST : h
+}
+export const SITE_HOST = siteHost()
 
 export interface CurlRequest {
   method: 'GET' | 'POST'
@@ -68,7 +75,7 @@ export function buildRequest(
   }
   const here = typeof location !== 'undefined' ? location.hostname : ''
   const host = u.hostname.toLowerCase()
-  if (host !== SITE_HOST && host !== here && host !== 'localhost' && host !== '127.0.0.1')
+  if (host !== SITE_HOST && host !== FALLBACK_HOST && host !== here && host !== 'localhost' && host !== '127.0.0.1')
     return { error: `curl: (6) Could not resolve host: ${u.hostname}   (this terminal only reaches ${SITE_HOST})` }
 
   let path = u.pathname.replace(/\/+$/, '') || '/'
