@@ -109,3 +109,8 @@ html[data-reduced-motion="true"] *::after {
 html[data-readable="true"] .animate-pulse {
   animation: none;
 }
+
+/* Terminal: no yellow focus ring; the box border brightens instead, other controls get a thin grey ring */
+.term :focus-visible { outline: 1px solid #64748b; outline-offset: 0; }
+.term input:focus-visible { outline: none; }
+.term-box:focus-within { border-color: #94a3b8; }

@@ -34,6 +34,7 @@ export async function PUT(request: Request): Promise<Response> {
   state.progress = mergeProgress(state.progress, clean.progress, reset)
   if (reset) {
     state.memory = {}
+    state.restores = 0
     state.journalRead = false
   }
   // Memory: keep the higher of what the browser and the server know (a terminal restore must not be lost).

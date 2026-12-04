@@ -41,7 +41,7 @@ function StationDialog({ station, fragment, Game, closeLabel = true }: { station
   const st = getStation(station)!
   const won = useMuseumStore((s) => s.fragmentsFound.includes(fragment))
   return (
-    <PanelShell title={t.stations[station].name} icon={st.icon} onClose={closePanel} initial="[data-primary]">
+    <PanelShell title={t.stations[station].name} icon={st.icon} onClose={closePanel} initial="[data-primary]" wide={station === 'terminal'}>
       <Game lang={lang} won={won} onWin={() => discoverFragment(fragment)} />
       {won && <Revealed id={fragment} />}
       {closeLabel && (
