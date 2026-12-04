@@ -44,7 +44,7 @@ const T = {
       ['/help', 'aide et exemples'],
       ['-d action=listen /exhibit/f2035-mars/restore', 'restaurer un souvenir (POST)'],
     ],
-    options: `English : curl -sL ${SITE}/en (ou ?lang=en). Sans couleurs : ?color=0. Texte net : ?fade=0.`,
+    options: `English : curl -sL ${SITE}/en (ou ?lang=en). Sans couleurs : ?color=0. Texte abîmé : ?fade=1.`,
     cryptic: 'Le terminal se souvient de ce que le navigateur oublie…',
     past: 'ARCHIVES RÉELLES 2006–2026',
     future: 'SOUVENIRS DU FUTUR 2026–2046 (imaginés)',
@@ -97,7 +97,7 @@ const T = {
       ['/help', 'help and examples'],
       ['-d action=listen /exhibit/f2035-mars/restore', 'restore a memory (POST)'],
     ],
-    options: `Français : curl -sL ${SITE}/fr (or ?lang=fr). No colours: ?color=0. Clean text: ?fade=0.`,
+    options: `Français : curl -sL ${SITE}/fr (or ?lang=fr). No colours: ?color=0. Damaged text: ?fade=1.`,
     cryptic: 'The terminal remembers what the browser forgets…',
     past: 'REAL ARCHIVES 2006–2026',
     future: 'MEMORIES OF THE FUTURE 2026–2046 (imagined)',
@@ -169,6 +169,16 @@ function fade(text: string, memory: number, seed: string, on = true): string {
   })
 }
 
+/** Exhibit text: always fully readable, unless the visitor asks for the damaged look (?fade=1). */
+const body = (c: Ctx, e: Exhibit, memory: number): string =>
+  e.era === 'future' && c.fade ? fade(e.text[c.lang], memory, e.id) : e.text[c.lang]
+
+/** Fading without losing a letter: low memory dims the text (colour only). */
+function shade(c: Ctx, lines: string[], memory: number): string[] {
+  if (memory >= 60) return lines
+  return lines.map((l) => paint(c.s, memory >= 30 ? 'dim' : 'grey', l))
+}
+
 const memOf = (c: Ctx, e: Exhibit): number => (e.era === 'past' ? 100 : memoryOf(c.state, e.id))
 const sorted = (list: Exhibit[]) => [...list].sort((a, b) => a.year - b.year || a.id.localeCompare(b.id))
 
@@ -201,8 +211,7 @@ function exhibitBlock(c: Ctx, e: Exhibit): string[] {
     paint(c.s, tone, `${e.year}  `) + paint(c.s, 'bold', e.title[c.lang]),
     paint(c.s, 'grey', `      ${c.t.room}: ${c.t.rooms[e.room]}  ·  id: ${e.id}`),
   ]
-  const body = future ? fade(e.text[c.lang], m, e.id, c.fade) : e.text[c.lang]
-  out.push(...wrap(body, WRAP, '      '))
+  out.push(...shade(c, wrap(body(c, e, m), WRAP, '      '), future ? m : 100))
   out.push(`      ${c.t.memory} ${bar(m, 20)} ${Math.round(m)}%${future ? '' : '  (' + c.t.real + ')'}`)
   return out
 }
@@ -257,7 +266,7 @@ function exhibitPage(c: Ctx, e: Exhibit): string[] {
   const m = memOf(c, e)
   const out = header(c, `${e.year} — ${c.t.rooms[e.room]}`)
   out.push('', paint(c.s, 'bold', `${e.title[c.lang]}`), '')
-  out.push(...wrap(e.era === 'future' ? fade(e.text[c.lang], m, e.id, c.fade) : e.text[c.lang]), '')
+  out.push(...shade(c, wrap(body(c, e, m)), e.era === 'future' ? m : 100), '')
   out.push(`${c.t.memory} ${bar(m, 30)} ${Math.round(m)}%`)
   out.push(e.era === 'past' ? c.t.real : paint(c.s, 'magenta', c.t.imagined), '')
   if (e.source) out.push(`${c.t.source}: ${e.source}`)
@@ -318,7 +327,7 @@ function restoredPage(c: Ctx, e: Exhibit, action: string, before: number, after:
   out.push(`${c.t.memory}  ${bar(before, 20)} ${before}%`)
   out.push(`      ${paint(c.s, 'green', '↓ +' + ACTIONS[action] + ' (' + action + ')')}`)
   out.push(`${c.t.memory}  ${paint(c.s, 'green', bar(after, 20))} ${after}%`, '')
-  out.push(...wrap(fade(e.text[c.lang], after, e.id, c.fade), WRAP, '  '))
+  out.push(...shade(c, wrap(body(c, e, after), WRAP, '  '), after))
   out.push('', paint(c.s, 'grey', c.t.sync))
   out.push(...footer(c))
   return out
@@ -359,7 +368,7 @@ async function handle(request: Request): Promise<Response> {
   const lang: Lang = asked === 'en' || (!asked && acceptsEn) ? 'en' : 'fr'
   const color = url.searchParams.get('color') !== '0' && !process.env.NO_COLOR
   const state = await loadState()
-  const c: Ctx = { lang, t: T[lang], s: { color }, state, fade: url.searchParams.get('fade') !== '0' }
+  const c: Ctx = { lang, t: T[lang], s: { color }, state, fade: url.searchParams.get('fade') === '1' }
   const parts = path.split('/').filter(Boolean)
 
   // POST /exhibit/<id>/restore  (action=read|listen|quiz)
