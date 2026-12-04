@@ -1,6 +1,7 @@
 import { useActiveScene } from '../hooks/useActiveScene'
 import { useT } from '../i18n'
 import { useMuseumStore } from '../store/useMuseumStore'
+import { useUiStore } from '../store/useUiStore'
 import { FRAGMENTS } from './narrative'
 import { HALL_FRAGMENTS, HALL_NEEDED, REQUIRED_FRAGMENT, archiveOpenFor, hallCount } from './storyRules'
 
@@ -16,7 +17,7 @@ export function useAverageMemory(): number {
 
 export { HALL_FRAGMENTS, HALL_NEEDED, REQUIRED_FRAGMENT, archiveOpenFor, hallCount }
 
-/** The final door at the end of the hall (placeholder for the Final Archive scene). */
+/** The final door at the end of the hall (it leads to the Final Archive scene). */
 export function isExitOpen(s = useMuseumStore.getState()): boolean {
   return archiveOpenFor(s.fragmentsFound)
 }
@@ -37,8 +38,9 @@ export function useObjective(): string {
   const t = useT()
   const scene = useActiveScene()
   const found = useMuseumStore((s) => s.fragmentsFound)
+  const revealed = useUiStore((s) => s.archiveRevealed)
   if (scene === 'lobby') return found.includes(REQUIRED_FRAGMENT) ? t.objEnterHall : t.objVault
   if (scene === 'hall') return archiveOpenFor(found) ? t.objArchive : t.objHall(Math.min(HALL_NEEDED, hallCount(found)), HALL_NEEDED)
-  if (scene === 'archive') return t.objFinal
+  if (scene === 'archive') return revealed ? t.objReveal : t.objFinal
   return ''
 }

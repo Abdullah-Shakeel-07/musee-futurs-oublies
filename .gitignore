@@ -27,5 +27,6 @@ dist-ssr
 .env.*
 *-firebase-adminsdk-*.json
 .vercel
-!.env.example
+
 .env*
+!.env.example

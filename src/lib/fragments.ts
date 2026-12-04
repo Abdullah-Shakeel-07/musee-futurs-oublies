@@ -53,7 +53,7 @@ export function useFragmentWatcher() {
   // what the visitor is doing right now (for the AI companion)
   useEffect(() => {
     const byPanel: Partial<Record<string, Activity>> = { vault: 'vault', wall: 'wall', salon: 'salon', terminal: 'terminal' }
-    const act: Activity | null = (panel && byPanel[panel]) || (scene === 'hall' && openId ? 'gallery' : null)
+    const act: Activity | null = (panel && byPanel[panel]) || (scene === 'hall' && openId ? 'gallery' : scene === 'archive' ? 'archive' : null)
     useMuseumStore.getState().setActivity(act, act ?? undefined)
   }, [panel, openId, scene])
 

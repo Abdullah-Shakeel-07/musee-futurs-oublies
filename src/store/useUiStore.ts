@@ -58,6 +58,9 @@ interface UiState {
   explainedId: string | null
   /** Final Archive: fragment currently being reread (set by the 3D cards or the buttons) */
   archiveReread: string | null
+  /** Final Archive: the right answer was given (the reveal is playing or done) */
+  archiveRevealed: boolean
+  setArchiveRevealed: (v: boolean) => void
   setArchiveReread: (id: string | null) => void
   /** Fragment to highlight when the Journal opens from an ÉCHO source chip */
   journalFocusId: string | null
@@ -136,6 +139,8 @@ export const useUiStore = create<UiState>()((set) => ({
   explainedId: null,
   journalFocusId: null,
   archiveReread: null,
+  archiveRevealed: false,
+  setArchiveRevealed: (archiveRevealed) => set({ archiveRevealed }),
   setArchiveReread: (archiveReread) => set({ archiveReread }),
   freshId: null,
   setDonateOpen: (donateOpen) => set({ donateOpen }),

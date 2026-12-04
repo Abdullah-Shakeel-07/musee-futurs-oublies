@@ -80,7 +80,7 @@ export function SceneChrome() {
  */
 export function Stage({ children, bottom = false }: { children: ReactNode; bottom?: boolean }) {
   const view = useUiStore((s) => s.view)
-  const align = bottom ? 'items-end' : 'items-center'
+  const align = bottom ? '[&>*]:mt-auto [&>*]:mb-0' : '[&>*]:my-auto'
   if (view === '3d') {
     return (
       <div className="pointer-events-none absolute inset-0 z-10 flex flex-col">
@@ -90,7 +90,7 @@ export function Stage({ children, bottom = false }: { children: ReactNode; botto
         <div className="pointer-events-auto flex justify-center px-3">
           <ObjectiveLine />
         </div>
-        <div className={`flex min-h-0 flex-1 justify-center overflow-y-auto p-3 sm:p-6 ${align}`}>{children}</div>
+        <div className={`flex min-h-0 flex-1 flex-col items-center overflow-y-auto p-3 sm:p-6 ${align}`}>{children}</div>
       </div>
     )
   }

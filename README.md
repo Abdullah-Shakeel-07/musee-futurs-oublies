@@ -1,6 +1,6 @@
 # Le Musée des Futurs Oubliés
 
-*The Museum of Forgotten Futures* — a project for **La Nuit de l'Info 2026**.
+*The Museum of Forgotten Futures* — a project for **La Nuit de l'Info 2026** by team **BootLoader_x86**.
 
 > Vos souvenirs du futur s'effacent déjà. Le temps presse.
 > *Your memories of the future are already fading. Time is running out.*
@@ -59,7 +59,7 @@ planet, digital, humanity).
 - **Settings**: language, 2D/3D, readable mode, reduced motion, sound, and "Reset my visit" (with confirmation). On phones the top bar collapses into this menu.
 - **3D atmosphere**: each room has its own colour and a small floating sign with its name.
 
-> Open Graph: `index.html` points to `/og-image.png`. After deployment, make `og:image` (and add `og:url`) absolute, e.g. `https://your-site.example/og-image.png`, so social networks can fetch it.
+> Open Graph: `index.html` uses absolute URLs (`og:url`, `og:image`) on https://musee-futurs-oublies.vercel.app.
 
 ## Story flow
 

@@ -1,7 +1,6 @@
 /*
- * TEMPORARY API contract for ÉCHO (POST /api/echo).
- * The real file is `src/shared/contracts.ts`; same shapes, so switching is a one-line change
- * in `src/lib/contracts.ts`.
+ * The API contract of ÉCHO (POST /api/echo) and of the fake exhibits (POST /api/fakes),
+ * shared by the website and the serverless functions.
  */
 import type { Lang, ProgressContext, Room } from '../types.js'
 

@@ -1,7 +1,4 @@
-/*
- * Single import point for the ÉCHO API types. When `src/shared/contracts.ts` lands,
- * change this ONE line:   from './contracts-temp.js'  →  from '../shared/contracts'
- */
+/* Single import point for the ÉCHO API types (the types themselves live in src/shared/contracts.ts). */
 export type {
   EchoConfidence,
   EchoIntent,
@@ -12,4 +9,4 @@ export type {
   FakeExhibit,
   FakesRequest,
   FakesResponse,
-} from './contracts-temp.js'
+} from '../shared/contracts.js'

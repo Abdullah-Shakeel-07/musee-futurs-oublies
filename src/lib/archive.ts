@@ -15,9 +15,9 @@ export const FRAGMENT_COLORS: Record<string, string> = {
 }
 export const fragmentColor = (id: string) => FRAGMENT_COLORS[id] ?? '#c4b5fd'
 
-/** Inserts the player's name (or a neutral fallback) into a text with {name}. */
+/** Inserts the player's name (or « Voyageur » / « Traveller ») into a text with {playerName}. */
 export const withName = (text: Localized, lang: Lang, playerName: string): string =>
-  text[lang].replace('{name}', playerName.trim() || REVELATION.nameFallback[lang])
+  text[lang].replace('{playerName}', playerName.trim() || REVELATION.nameFallback[lang])
 
 /** The fragment ÉCHO points to for a wrong answer: the first contradicting one that was found. */
 export const contradicting = (answer: ArchiveAnswer, found: string[]): string | undefined =>

@@ -13,7 +13,7 @@ Everything a challenge needs lives in **this folder**. You should not have to to
 - Each component is rendered inside a dialog (title, close button, focus trap and Esc are handled for you).
 - Props are in `types.ts`: `onWin`, `won` (already found — show a "done" state) and `lang` (`'fr' | 'en'`).
 - `onWin()` adds the story fragment, plays the memory flash, announces it and updates the Journal.
-- The current content of each file is a **placeholder** — replace it freely, keep the exported name and props.
+- Each file keeps its exported name and props, so a game can be swapped without touching the rest.
 
 ## Rules
 - Keep it short (1–2 min), playable by keyboard, with visible focus and labels.
@@ -25,7 +25,7 @@ Everything a challenge needs lives in **this folder**. You should not have to to
 
 ## ÉCHO (the AI companion) — optional signals
 - `echoWrongAnswer('<puzzleId>')` (from `src/lib/echoSignals.ts`): call it on a wrong answer. After 2 wrong answers ÉCHO's core starts to pulse (no popup). Puzzle ids: `vault`, `gallery`, `wall`, `salon`, `terminal`.
-- Hints for each puzzle are in `src/lib/narrative-temp.ts` (`HINTS`, 3 levels): ÉCHO's "Hint" button reads them while your game's dialog is open.
+- Hints for each puzzle are in `src/shared/narrative.ts` (`HINTS`, 3 levels): ÉCHO's "Hint" button reads them while your game's dialog is open.
 
 ## Shared helpers
 - `sfx.ts`: Web Audio sound effects that follow the global sound toggle.

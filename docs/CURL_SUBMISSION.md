@@ -1,5 +1,7 @@
 # curl-moi ça — submission notes
 
+Team: **BootLoader_x86**
+
 **Root URL:** `https://musee-futurs-oublies.vercel.app`
 
 Every screen is plain text, UTF-8, at most 80 columns, with ANSI colours on by default

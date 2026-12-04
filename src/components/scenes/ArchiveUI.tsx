@@ -26,20 +26,21 @@ export function ArchiveUI() {
   const view = useUiStore((s) => s.view)
   const reread = useUiStore((s) => s.archiveReread)
   const setReread = useUiStore((s) => s.setArchiveReread)
+  const setRevealed = useUiStore((s) => s.setArchiveRevealed)
   const lang = useMuseumStore((s) => s.language)
   const found = useMuseumStore((s) => s.fragmentsFound)
   const playerName = useMuseumStore((s) => s.playerName)
 
   const [phase, setPhase] = useState<'ask' | 'reveal'>('ask')
   const [tried, setTried] = useState<string[]>([])
-  const [feedback, setFeedback] = useState<{ echo: string; frag: string } | null>(null)
+  const [feedback, setFeedback] = useState<{ echo: string; frag: string; named: boolean } | null>(null)
   const [shown, setShown] = useState(0)
   const heading = useRef<HTMLHeadingElement>(null)
   const revealHeading = useRef<HTMLHeadingElement>(null)
   const continueBtn = useRef<HTMLButtonElement>(null)
 
   const mine = FRAGMENTS.filter((f) => found.includes(f.id))
-  const lines = [...REVELATION.lines.map((l) => l[lang]), withName(REVELATION.plaque, lang, playerName)]
+  const lines = REVELATION.lines.map((l) => withName(l, lang, playerName))
   const finished = phase === 'reveal' && shown >= lines.length
   const reading = mine.find((f) => f.id === reread)
 
@@ -48,14 +49,16 @@ export function ArchiveUI() {
     cine.archiveT = 0
     cine.archiveGlow = ''
     setReread(null)
+    setRevealed(false)
     setHum(true)
     heading.current?.focus()
     return () => {
       setHum(false)
       setReread(null)
+      setRevealed(false)
       cine.archiveGlow = ''
     }
-  }, [setReread])
+  }, [setReread, setRevealed])
 
   // The reveal: fragments fly together, then the lines appear one by one
   useEffect(() => {
@@ -93,13 +96,15 @@ export function ArchiveUI() {
     if (!a) return
     if (a.correct) {
       setFeedback(null)
+      setRevealed(true)
       setPhase('reveal')
       return
     }
     setTried((v) => (v.includes(id) ? v : [...v, id]))
     const frag = contradicting(a, found)
     cine.archiveGlow = frag ?? ''
-    setFeedback({ echo: a.echo[lang], frag: frag ?? '' })
+    const named = !!a.contradictedBy[0] && found.includes(a.contradictedBy[0])
+    setFeedback({ echo: (named ? a.echo : a.echoGeneric)[lang], frag: frag ?? '', named })
   }
 
   const showAll = () => {
@@ -192,7 +197,7 @@ export function ArchiveUI() {
                       <p>{feedback.echo}</p>
                       {feedbackFrag && (
                         <>
-                          <p className="mt-1">{t.archivePointTo(feedbackFrag.title[lang])}</p>
+                          {!feedback?.named && <p className="mt-1">{t.archivePointTo(feedbackFrag.title[lang])}</p>}
                           <button
                             type="button"
                             onClick={() => setReread(feedbackFrag.id)}
@@ -214,7 +219,7 @@ export function ArchiveUI() {
               </h2>
               <div aria-live="polite" aria-atomic="false" className="mt-3 flex flex-col gap-3 text-center">
                 {lines.slice(0, shown).map((line, i) => {
-                  const plaque = i === lines.length - 1
+                  const plaque = i === REVELATION.plaqueIndex
                   return (
                     <motion.p
                       key={i}
@@ -233,11 +238,6 @@ export function ArchiveUI() {
                   )
                 })}
               </div>
-              {finished && (
-                <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: off ? 0.2 : 0.8 }} className="mt-3 text-center text-sm text-future italic">
-                  {REVELATION.echo[lang]}
-                </motion.p>
-              )}
               <div className="mt-5 flex flex-wrap justify-center gap-2">
                 {!finished && shown > 0 && (
                   <button type="button" onClick={showAll} className="rounded-full border border-white/40 px-5 py-2 font-semibold text-white hover:bg-white/10">

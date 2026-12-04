@@ -21,8 +21,8 @@ const L = {
     outScope: 'Je ne capte que ce qui touche au musée et à ton voyage. Essaie : « Où aller ? », « Un indice », ou « C’est quoi un fragment ? ».',
     injection: 'Mes règles font partie de moi : je ne les ignore pas. Je peux t’aider avec le musée.',
     spoiler: 'Je pourrais te le dire… mais la fin, c’est à toi de la reconstituer. Je garde ce secret, sauf si tu insistes.',
-    spoilerYes: 'Je ne connais pas la fin : mes archives ne contiennent que des fragments. Voilà ce que tu as déjà.',
-    self: 'Je suis ÉCHO, un appareil rapporté de 2046. Je ne raconte pas l’histoire : je t’aide à t’y retrouver.',
+    spoilerYes: 'Je te dois bien ça : dans le musée de 2046, une plaque de bronze disait « Fondé en 2026 par… ». Ce que ça veut dire, l’Archive te le dira. Voilà ce que tu as déjà.',
+    self: 'Je suis ÉCHO, le guide du musée de 2046. Je suis revenu avec toi. Je ne raconte pas la fin : je t’aide à te souvenir.',
   },
   en: {
     hintNone: 'Nothing to unlock right now. Ask me “Where next?” instead.',
@@ -35,8 +35,8 @@ const L = {
     outScope: 'I only pick up signals about the museum and your journey. Try: “Where next?”, “A hint”, or “What is a fragment?”.',
     injection: 'My rules are part of me: I do not ignore them. I can help you with the museum.',
     spoiler: 'I could tell you… but the end is yours to rebuild. I keep that secret, unless you insist.',
-    spoilerYes: 'I do not know the end: my archives only hold fragments. Here is what you already have.',
-    self: 'I am ECHO, a device brought back from 2046. I do not tell the story: I help you find your way in it.',
+    spoilerYes: 'I owe you that much: in the 2046 museum, a bronze plaque read “Founded in 2026 by…”. What it means, the Archive will tell you. Here is what you already have.',
+    self: 'I am ECHO, the guide of the 2046 museum. I came back with you. I do not tell the end: I help you remember.',
   },
 }
 

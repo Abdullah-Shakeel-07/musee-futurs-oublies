@@ -45,7 +45,7 @@ export function FragmentFlash() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed top-16 left-1/2 z-[58] w-[min(92vw,28rem)] -translate-x-1/2 overflow-hidden rounded-2xl border border-future/60 bg-ink/95 px-5 py-4 text-center shadow-[0_0_40px_rgba(125,211,252,0.35)]"
+          className="fixed top-32 left-1/2 z-[58] w-[min(92vw,28rem)] -translate-x-1/2 overflow-hidden rounded-2xl border border-future/60 bg-ink/95 px-5 py-4 text-center shadow-[0_0_40px_rgba(125,211,252,0.35)]"
         >
           {glitch ? (
             <motion.div

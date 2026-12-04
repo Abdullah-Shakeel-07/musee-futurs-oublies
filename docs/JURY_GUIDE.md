@@ -1,8 +1,8 @@
 # Jury guide — Le Musée des Futurs Oubliés
 
-La Nuit de l'Info 2026 · one application, four challenges. Replace `https://SITE` with the deployed address.
+La Nuit de l'Info 2026 · team **BootLoader_x86** · one application, four challenges · live at https://musee-futurs-oublies.vercel.app.
 
-**The story.** The visitor came back from 2046 with partial amnesia. The museum is an escape room disguised as an archive: the visitor rebuilds the missing *connections* by finding memory fragments. Each challenge below is a real part of that story, not a separate mini-site.
+**The story.** In 2046 the visitor toured a museum of humanity's achievements; a bronze plaque at its entrance read "Founded in 2026 by…". The visitor came back to 2026 with partial amnesia and finds five memory fragments. The Final Archive asks one question (*Why did I come back?*); the answer reveals that the visitor is the museum's founder. ÉCHO, the 2046 museum's guide, came back too. The museum is an escape room disguised as an archive: the visitor rebuilds the missing *connections* by finding memory fragments. Each challenge below is a real part of that story, not a separate mini-site.
 
 | Where in the museum | Challenge | What it is |
 |---|---|---|
@@ -37,12 +37,12 @@ Quick path to the stations: open the site → *Entrer* → (stairs) → *Examine
 - **Where:** the same application, served as text to curl. The hall station *curl-moi ça* shows the commands and tells the visitor "this museum also exists in the terminal".
 - **Three commands, in order:**
   ```
-  curl -sL --max-time 10 https://SITE
-  curl -sL --max-time 10 https://SITE/timeline
-  curl -sL --max-time 10 https://SITE/journal
+  curl -sL --max-time 10 https://musee-futurs-oublies.vercel.app
+  curl -sL --max-time 10 https://musee-futurs-oublies.vercel.app/timeline
+  curl -sL --max-time 10 https://musee-futurs-oublies.vercel.app/journal
   ```
   - `/` — name, purpose in three lines, list of commands (no HTML). `/timeline`, `/rooms`, `/rooms/<room>`, `/exhibit/<id>`, `/memory`, `/help` — real content, same data as the website (`src/data/exhibits.ts`).
-  - **Interaction:** `curl -X POST -d action=listen https://SITE/exhibit/<id>/restore` restores a memory; the effect is visible in the terminal (`/memory`) **and** on the website (progress sync).
+  - **Interaction:** `curl -X POST -d action=listen https://musee-futurs-oublies.vercel.app/exhibit/<id>/restore` restores a memory; the effect is visible in the terminal (`/memory`) **and** on the website (progress sync).
   - **Secret:** reading `/journal` in a terminal unlocks the optional fragment `frag-terminal` on the website (and a web alternative exists for people without a terminal).
 - **How:** `vercel.json` routes curl/wget/HTTPie and non-HTML `Accept` headers to `api/curl.ts` (a server function); browsers get the normal site. Output is `text/plain; charset=utf-8`, 80 columns, ANSI colours (`?color=0` to disable).
 - **Code:** `api/curl.ts`, `api/_lib/text/`, `src/games/TerminalGame.tsx`.
