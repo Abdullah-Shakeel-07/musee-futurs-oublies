@@ -118,25 +118,25 @@ export const HINTS: PuzzleHints[] = [
   {
     puzzleId: 'vault',
     hints: [
-      { fr: 'Le coffre cache une capsule temporelle : un message brouillé, décalé lettre par lettre.', en: 'The vault hides a time capsule: a scrambled message, shifted letter by letter.' },
-      { fr: 'Tourne la roue, puis touche un mot pour le décoder. Le premier message te donne un nombre : c’est le décalage du second.', en: 'Turn the wheel, then tap a word to decode it. The first message gives a number: it is the shift of the second one.' },
+      { fr: 'Le coffre cache un ticket de 2046 : un message brouillé, décalé lettre par lettre.', en: 'The vault hides a 2046 ticket: a scrambled message, shifted letter by letter.' },
+      { fr: 'Tourne la roue jusqu’à ce que le décodage en direct devienne lisible. Le journal d’accès du coffre garde la trace de l’intrus.', en: 'Turn the wheel until the live decoding becomes readable. The vault’s access log keeps the intruder’s trail.' },
       { fr: 'Si l’épreuve te bloque, le pass visiteur ouvre le coffre sans rien perdre.', en: 'If the trial blocks you, the visitor pass opens the vault at no cost.' },
     ],
   },
   {
     puzzleId: 'vault-1',
     hints: [
-      { fr: 'Touche un mot chiffré : il se décode avec la position actuelle de la roue.', en: 'Tap an encrypted word: it decodes with the wheel’s current position.' },
-      { fr: 'Un téléphone a changé le monde en 2007 : son année donne le décalage.', en: 'A phone changed the world in 2007: its year gives the shift.' },
-      { fr: 'Le décalage est le dernier chiffre de 2007 : 7.', en: 'The shift is the last digit of 2007: 7.' },
+      { fr: 'Le ticket est chiffré par décalage : chaque lettre a été avancée du même nombre de places dans l’alphabet. La roue permet de revenir en arrière.', en: 'The ticket uses a shift cipher: every letter was moved forward by the same number of places in the alphabet. The wheel lets you go back.' },
+      { fr: 'Ton voyage va de 2026 à 2046. Combien d’années as-tu traversées ?', en: 'Your trip went from 2026 to 2046. How many years did you travel?' },
+      { fr: 'Mets la roue sur 20 : le message devient lisible. Le mot de passe est son dernier mot.', en: 'Set the wheel to 20: the message becomes readable. The password is its last word.' },
     ],
   },
   {
     puzzleId: 'vault-2',
     hints: [
-      { fr: 'Le mot trouvé à l’épreuve 1 est un nombre.', en: 'The word you found in puzzle 1 is a number.' },
-      { fr: 'Mets la roue sur ce nombre.', en: 'Set the wheel to that number.' },
-      { fr: 'Le décalage est 4. Touche chaque mot pour le décoder.', en: 'The shift is 4. Tap each word to decode it.' },
+      { fr: 'Dans le journal, filtre par méthode DELETE : une seule adresse IP revient presque partout.', en: 'In the log, filter by the DELETE method: one IP address shows up almost everywhere.' },
+      { fr: 'Une fois l’adresse trouvée, regarde son user-agent : « tok= » est suivi d’un texte étrange. Clique sur « décoder ».', en: 'Once you have the address, look at its user-agent: “tok=” is followed by strange text. Click “decode”.' },
+      { fr: 'Le résultat ressemble à oubli:login=… Le mot après le signe = est l’identifiant de l’intrus.', en: 'The result looks like oubli:login=… The word after the = sign is the intruder’s login.' },
     ],
   },
   {

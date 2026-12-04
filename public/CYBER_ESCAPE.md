@@ -34,22 +34,26 @@ l'épreuve (accessibilité) sans jamais bloquer le joueur.
 Chronomètre de 10 minutes (case « Mode sans chronomètre » pour le couper) · −15 s par indice (3 indices par épreuve) ·
 −10 s par mauvaise réponse · si le temps est écoulé : « Réessayer ». Les réponses ignorent majuscules, accents, espaces et tirets.
 
-#### Épreuve 1 — Cryptographie (chiffre de César)
-- **Ce que voit le joueur :** un message chiffré `SH JSL LZA XBHAYL`, une roue de chiffrement (anneau intérieur mobile) et le
-  décalage actuel. Toucher un mot le décode avec le décalage de la roue.
+#### Épreuve 1 — Cryptographie (chiffre de César) · « Le ticket de 2046 »
+- **Ce que voit le joueur :** un ticket du musée de 2046 portant le message chiffré `FY GIN XY JUMMY YMN GHYGIMSHY`, une roue de
+  chiffrement (anneau intérieur mobile), le décalage actuel et un **décodage en direct** de tout le message.
 - **Solution pas à pas :**
   1. Chaque lettre a été décalée de la même quantité dans l'alphabet : c'est un chiffre de César.
-  2. Indice : « un téléphone a changé le monde en 2007 » (l'exposition *2007 · L'iPhone*) → le décalage est le dernier chiffre : **7**.
+  2. Indice : le voyage va de 2026 à 2046, soit **20** années traversées = le décalage.
      (Sans l'indice, on essaie les décalages 1 à 25 jusqu'à obtenir des mots lisibles.)
-  3. Tourner la roue sur **7** (flèche → sept fois ou bouton ▶) puis toucher chaque mot : `LA CLE EST QUATRE`.
-- **Réponse exacte :** **QUATRE** (le nombre `4` est aussi accepté).
+  3. Tourner la roue sur **20** (flèche → vingt fois ou bouton ▶) : le décodage en direct affiche `LE MOT DE PASSE EST MNEMOSYNE`.
+- **Réponse exacte :** **MNEMOSYNE**.
 
-#### Épreuve 2 — Cryptographie (réutilisation de la clé)
-- **Ce que voit le joueur :** un second message `GSHI LSVMDSR`.
+#### Épreuve 2 — Criminalistique numérique · « Les traces de l'intrus »
+- **Ce que voit le joueur :** le journal d'accès `archive-access.log` (31 lignes, filtrable par IP et par méthode, triable par
+  heure / IP / méthode) et un décodeur Base64. Deux étapes : trouver l'IP de l'intrus, puis décoder son message caché.
 - **Solution pas à pas :**
-  1. Le mot trouvé à l'épreuve 1 est un nombre : **QUATRE = 4** ; c'est le décalage de ce second message.
-  2. Tourner la roue sur **4** et toucher chaque mot : `CODE HORIZON`.
-- **Réponse exacte :** **HORIZON**.
+  1. Filtrer sur la méthode **DELETE** : une seule adresse efface des souvenirs (`/memories/…`) vers 03:14 → **203.0.113.46**
+     (la suppression de `/cache/tmp` par `192.0.2.88` est un leurre de maintenance). Saisir cette IP (étape 1).
+  2. Sur une ligne de cette IP, son user-agent contient `tok=b3VibGk6bG9naW49YWRtaW4=` : cliquer « décoder » → `oubli:login=admin`.
+  3. Saisir l'identifiant (étape 2).
+- **Réponses exactes :** étape 1 **203.0.113.46** ; étape 2 **admin** (majuscules ignorées). Une carte « Clé pour l'anneau 3 : admin » apparaît,
+  puis « Continuer ».
 
 #### Épreuve 3 — Criminalistique numérique (digital forensics)
 - **Ce que voit le joueur :** le journal d'accès (logs) du coffre :
@@ -61,12 +65,12 @@ Chronomètre de 10 minutes (case « Mode sans chronomètre » pour le couper) ·
   2046-03-21 LECTURE guide-echo    -         OK
   2046-03-21 VERROU  voyageur-2046 interieur OK
   2046-03-22 ACCES   l-oubli       -         REFUSÉ
-  2026-03-22 VERROU  inconnu       exterieur ECHEC
+  2026-03-22 VERROU  admin         exterieur ECHEC
   ```
   Question : « Quel utilisateur a verrouillé le coffre depuis l'intérieur, avec succès ? »
 - **Solution pas à pas :**
   1. Ignorer les lignes `ACCES` (L'Oubli, refusé à chaque fois) et `LECTURE` (le guide ÉCHO lit seulement un fichier).
-  2. Il reste deux lignes `VERROU` : celle d'`inconnu` (origine extérieure, **ECHEC**) est un leurre.
+  2. Il reste deux lignes `VERROU` : celle d'`admin` (l'intrus, origine extérieure, **ECHEC**) est un leurre.
   3. La ligne `VERROU` avec origine **intérieur** et résultat **OK** a pour utilisateur `voyageur-2046` : le visiteur lui-même a fermé le coffre.
 - **Réponse exacte :** **voyageur-2046** (`voyageur` seul est aussi accepté).
 
@@ -77,7 +81,7 @@ Chronomètre de 10 minutes (case « Mode sans chronomètre » pour le couper) ·
   et les tentatives refusées est la base de l'**analyse forensique**.
 
 ### 5. Détails techniques
-Code : `src/games/VaultPuzzle.tsx` (épreuves `vault-1`, `vault-2`, `vault-3`, aussi transmis à ÉCHO pour ses indices),
+Code : `src/games/VaultPuzzle.tsx` + `src/games/VaultLogs.tsx` (épreuves `vault-1`, `vault-2`, `vault-3`, aussi transmis à ÉCHO pour ses indices),
 `src/components/scenes/VaultPanel.tsx` (le coffre) et `src/components/scenes/MapPanel.tsx` (accès depuis le plan).
 Accessibilité : roue = curseur étiqueté au clavier, chronomètre et résultats annoncés, focus visible, mouvement réduit respecté.
 
@@ -105,22 +109,25 @@ game. The **Visitor pass** button skips it (accessibility), so nobody is ever lo
 10-minute timer (tick "No-timer mode" to turn it off) · −15 s per hint (3 per puzzle) · −10 s per wrong answer · when time is
 up: "Try again". Answers ignore case, accents, spaces and dashes.
 
-#### Puzzle 1 — Cryptography (Caesar cipher)
-- **What the player sees:** an encrypted message `AOL RLF PZ MVBY`, a cipher wheel (movable inner ring) and the current shift.
-  Tapping a word decodes it with the wheel's shift.
+#### Puzzle 1 — Cryptography (Caesar cipher) · "The 2046 ticket"
+- **What the player sees:** a 2046 museum ticket with the encrypted message `NBY JUMMQILX CM GHYGIMSHY`, a cipher wheel (movable
+  inner ring), the current shift and a **live decoding** of the whole message.
 - **Step by step:**
   1. Every letter was moved by the same amount in the alphabet: a Caesar cipher.
-  2. Hint: "a phone changed the world in 2007" (the exhibit *2007 · The iPhone*) → the shift is the last digit: **7**.
+  2. Hint: the trip went from 2026 to 2046, so **20** years travelled = the shift.
      (Without the hint, try shifts 1 to 25 until the words are readable.)
-  3. Turn the wheel to **7** (→ seven times, or the ▶ button), then tap each word: `THE KEY IS FOUR`.
-- **Exact answer:** **FOUR** (the number `4` is also accepted).
+  3. Turn the wheel to **20** (→ twenty times, or the ▶ button): the live decoding shows `THE PASSWORD IS MNEMOSYNE`.
+- **Exact answer:** **MNEMOSYNE**.
 
-#### Puzzle 2 — Cryptography (key reuse)
-- **What the player sees:** a second message `GSHI LSVMDSR`.
+#### Puzzle 2 — Digital forensics · "The intruder's traces"
+- **What the player sees:** the access log `archive-access.log` (31 lines, filterable by IP and method, sortable by time / IP / method)
+  and a Base64 decoder. Two steps: find the intruder's IP, then decode its hidden message.
 - **Step by step:**
-  1. The word found in puzzle 1 is a number: **FOUR = 4**; it is the shift of this second message.
-  2. Turn the wheel to **4**, tap each word: `CODE HORIZON`.
-- **Exact answer:** **HORIZON**.
+  1. Filter on the **DELETE** method: a single address erases memories (`/memories/…`) around 03:14 → **203.0.113.46**
+     (the `/cache/tmp` deletion by `192.0.2.88` is a maintenance decoy). Enter that IP (step 1).
+  2. On one of that IP's lines, the user-agent contains `tok=b3VibGk6bG9naW49YWRtaW4=`: click "decode" → `oubli:login=admin`.
+  3. Enter the login (step 2).
+- **Exact answers:** step 1 **203.0.113.46**; step 2 **admin** (case ignored). A "Key for ring 3: admin" card appears, then "Continue".
 
 #### Puzzle 3 — Digital forensics
 - **What the player sees:** the vault's access log:
@@ -132,12 +139,12 @@ up: "Try again". Answers ignore case, accents, spaces and dashes.
   2046-03-21 READ    guide-echo    -         OK
   2046-03-21 LOCK    voyageur-2046 inside    OK
   2046-03-22 ACCESS  l-oubli       -         DENIED
-  2026-03-22 LOCK    unknown       outside   FAILED
+  2026-03-22 LOCK    admin         outside   FAILED
   ```
   Question: "Which user successfully locked the vault from the inside?"
 - **Step by step:**
   1. Ignore the `ACCESS` lines (L'Oubli, denied every time) and the `READ` line (the guide ECHO just reads a file).
-  2. Two `LOCK` lines remain: the one by `unknown` (from outside, **FAILED**) is a decoy.
+  2. Two `LOCK` lines remain: the one by `admin` (the intruder, from outside, **FAILED**) is a decoy.
   3. The `LOCK` line from the **inside** with result **OK** belongs to `voyageur-2046`: the visitor locked the vault themselves.
 - **Exact answer:** **voyageur-2046** (`voyageur` alone is also accepted).
 
@@ -148,6 +155,6 @@ up: "Try again". Answers ignore case, accents, spaces and dashes.
   is the basis of **digital forensics**.
 
 ### 5. Technical notes
-Code: `src/games/VaultPuzzle.tsx` (puzzles `vault-1`, `vault-2`, `vault-3`, also sent to ECHO so its hints match),
+Code: `src/games/VaultPuzzle.tsx` + `src/games/VaultLogs.tsx` (puzzles `vault-1`, `vault-2`, `vault-3`, also sent to ECHO so its hints match),
 `src/components/scenes/VaultPanel.tsx` (the vault) and `src/components/scenes/MapPanel.tsx` (access from the map).
 Accessibility: the wheel is a labelled keyboard slider, the timer and results are announced, focus is visible, reduced motion is respected.

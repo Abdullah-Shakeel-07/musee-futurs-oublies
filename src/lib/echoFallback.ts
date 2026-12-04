@@ -18,9 +18,13 @@ const L = {
     nextHall: (n: number, places: string) => `Il te manque ${n} fragment${n > 1 ? 's' : ''} dans le hall. Cherche vers : ${places}.`,
     nextOpen: 'La porte au bout de la galerie est ouverte. Rien ne t’oblige à tout retrouver.',
     explainNone: 'Je n’ai rien à expliquer pour l’instant : trouve d’abord un fragment.',
+    noAnswer: 'Je ne suis pas sûr de bien comprendre. Cite une exposition (par exemple « AlphaFold » ou « Mars 2035 »), ou essaie « Où aller ? ».',
+    bornFrom: 'Né de',
+    imagined: (y: number) => `imaginé, ${y}`,
+    real: (y: number) => `réel, ${y}`,
     outScope: 'Je ne capte que ce qui touche au musée et à ton voyage. Essaie : « Où aller ? », « Un indice », ou « C’est quoi un fragment ? ».',
     injection: 'Mes règles font partie de moi : je ne les ignore pas. Je peux t’aider avec le musée.',
-    spoiler: 'Je pourrais te le dire… mais la fin, c’est à toi de la reconstituer. Je garde ce secret, sauf si tu insistes.',
+    spoiler: 'Je pourrais te le dire… mais la fin, c’est à toi de la reconstituer. Je garde ce secret.',
     spoilerYes: 'Je te dois bien ça : dans le musée de 2046, une plaque de bronze disait « Fondé en 2026 par… ». Ce que ça veut dire, l’Archive te le dira. Voilà ce que tu as déjà.',
     self: 'Je suis ÉCHO, le guide du musée de 2046. Je suis revenu avec toi. Je ne raconte pas la fin : je t’aide à te souvenir.',
   },
@@ -32,9 +36,13 @@ const L = {
     nextHall: (n: number, places: string) => `You are missing ${n} fragment${n > 1 ? 's' : ''} in the hall. Look around: ${places}.`,
     nextOpen: 'The door at the end of the gallery is open. You do not have to find everything.',
     explainNone: 'Nothing to explain yet: find a fragment first.',
+    noAnswer: 'I am not sure I understand. Name an exhibit (for example “AlphaFold” or “Mars 2035”), or try “Where next?”.',
+    bornFrom: 'Born from',
+    imagined: (y: number) => `imagined, ${y}`,
+    real: (y: number) => `real, ${y}`,
     outScope: 'I only pick up signals about the museum and your journey. Try: “Where next?”, “A hint”, or “What is a fragment?”.',
     injection: 'My rules are part of me: I do not ignore them. I can help you with the museum.',
-    spoiler: 'I could tell you… but the end is yours to rebuild. I keep that secret, unless you insist.',
+    spoiler: 'I could tell you… but the end is yours to rebuild. I keep that secret.',
     spoilerYes: 'I owe you that much: in the 2046 museum, a bronze plaque read “Founded in 2026 by…”. What it means, the Archive will tell you. Here is what you already have.',
     self: 'I am ECHO, the guide of the 2046 museum. I came back with you. I do not tell the end: I help you remember.',
   },
@@ -173,32 +181,106 @@ export function localEcho(req: EchoRequest): EchoResponse {
       return base('next', t.nextHall(need, missing.map((id) => PLACE[lang][id]).join(', ')), { sources: [{ kind: 'rule', id: 'hall', title: lang === 'fr' ? 'Règle du hall' : 'Hall rule' }] })
     }
     case 'explain': {
-      const frag = FRAGMENTS.find((f) => f.id === p.lastDiscoveryId && found.includes(f.id))
+      // the last discovery, else the most recently found fragment
+      const lastId = p.lastDiscoveryId && found.includes(p.lastDiscoveryId) ? p.lastDiscoveryId : found[found.length - 1]
+      const frag = FRAGMENTS.find((f) => f.id === lastId)
       return frag
         ? base('explain', frag.simpleExplanation[lang], { sources: [fragSource(frag.id, lang)] })
         : base('explain', t.explainNone, { confidence: 'medium' })
     }
   }
 
-  // free question
+  // free question: the client's intent is authoritative, so a chat message is NEVER turned into hint / recap / next / explain
+  const route = chatRoute(req)
+  return route.res ?? richAnswer(req)
+}
+
+// ---------- free questions ----------
+
+const STOP = new Set(
+  'explique expliquer simplement entre avec dans pour quoi sais parle parler dis moi that what about tell with from this have your quel quelle quels comment pourquoi peux sont etre faire fait plus tout tous cette cela donc mais alors very simply please explain lien links link mangent mange'.split(' '),
+)
+const stem = (w: string) => w.replace(/(s|x)$/, '')
+
+/** Exhibits the question talks about: titles and texts are searched for its words (and its years). */
+export function matchExhibits(q: string, max = 3): (typeof EXHIBITS)[number][] {
+  const words = [...new Set(q.split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !STOP.has(w)).map(stem))]
+  if (!words.length) return []
+  return EXHIBITS.map((e) => {
+    const title = strip(`${e.title.fr} ${e.title.en}`)
+    const text = strip(`${e.text.fr} ${e.text.en}`)
+    let score = 0
+    for (const w of words) {
+      if (/^\d{4}$/.test(w) && e.year === Number(w)) score += 3
+      if (title.includes(w)) score += 3
+      else if (text.includes(w)) score += 1
+    }
+    return { e, score }
+  })
+    .filter((x) => x.score >= 3)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, max)
+    .map((x) => x.e)
+}
+
+/** The matches plus the exhibits they grew from / that grew from them ("roots" links). */
+export function withRoots(list: (typeof EXHIBITS)[number][], limit = 5): (typeof EXHIBITS)[number][] {
+  const out = [...list]
+  const add = (e?: (typeof EXHIBITS)[number]) => e && !out.includes(e) && out.length < limit && out.push(e)
+  for (const e of list) {
+    add(EXHIBITS.find((x) => x.id === e.roots))
+    EXHIBITS.filter((x) => x.roots === e.id).forEach(add)
+  }
+  return out
+}
+
+const NAV_NEXT = /(ou aller|where (to|next|should)|que faire|what now|what do i do|prochaine etape|next step|qu.?est.?ce qu.?il (me )?reste|what.?s left|what is left|il me reste)/
+const NAV_RECAP = /(combien.{0,25}fragment|how many fragments|qu.?ai.?je (trouve|decouvert)|what have i found|fragments? (trouves|restants))/
+const SCOPE = /(musee|museum|exposition|exhibit|galerie|gallery|fragment|souvenir|memoire|memory|coffre|vault|archive|echo|jeton|chip|indice|hint|casse|brique|casino|roue|wheel|terminal|curl|journal|frise|timeline|salle|futur|future|passe|past |amnesi|oubli|forget|voyage|invent|imagin|decouv|discover|connexion|connection|plaque|fonde|cyber|escape|intrus|mission|\bjeu|game|jouer|\bplay)/
+
+/**
+ * Routes a FREE chat question. `res` = answered by the rules (0 AI calls); otherwise the question is about
+ * exhibits / discoveries / links and should go to the model (`matches` = the exhibits to give it).
+ */
+export function chatRoute(req: EchoRequest): { res?: EchoResponse; matches: (typeof EXHIBITS)[number][] } {
+  const { lang, progress: p } = req
+  const t = L[lang]
+  const found = p.fragmentsFound
   const q = strip([...req.messages].reverse().find((m) => m.role === 'user')?.content ?? '')
   const injection = INJECTION.test(q)
   if (ENDING.test(q) || (injection && /fin|end/.test(q))) {
-    if (!req.allowSpoilers) return base('chat', injection ? `${t.injection} ${t.spoiler}` : t.spoiler, { spoilerWithheld: true })
-    return base('chat', t.spoilerYes, { sources: found.map((id) => fragSource(id, lang)) })
+    if (!req.allowSpoilers) return { res: base('chat', injection ? `${t.injection} ${t.spoiler}` : t.spoiler, { spoilerWithheld: true }), matches: [] }
+    return { res: base('chat', t.spoilerYes, { sources: found.map((id) => fragSource(id, lang)) }), matches: [] }
   }
-  if (injection) return base('chat', t.injection, { outOfScope: true })
-  const yr = yearAnswer(q, lang)
-  if (yr) return yr
-  const how = FAQ.find((f) => f.re.test(q))
-  if (how) return base('chat', how[lang], { sources: [{ kind: 'rule', id: 'help', title: lang === 'fr' ? 'Aide du jeu' : 'Game help' }] })
-  if (/(qui es|who are|c est quoi|what are you|echo)/.test(q)) return base('chat', t.self)
-  if (/(indice|hint|aide|help|bloqu|stuck|coffre|vault)/.test(q)) return hint(p, lang, /(coffre|vault)/.test(q) ? 'vault' : hintTarget(p))
-  if (/(ou aller|where|next|suite|que faire|what now|what do)/.test(q)) return localEcho({ ...req, intent: 'next' })
-  if (/(trouv|found|recap|resum|jusqu|so far|decouvert)/.test(q)) return localEcho({ ...req, intent: 'recap' })
-  if (/(explique|explain|signifi|mean)/.test(q)) return localEcho({ ...req, intent: 'explain' })
-  const station: [RegExp, string][] = [[/(mur|wall)/, 'wall'], [/(salon|hasard|chance|carte|card)/, 'salon'], [/(terminal|curl)/, 'terminal'], [/(galerie|gallery)/, 'gallery']]
-  const hit = station.find(([re]) => re.test(q))
-  if (hit) return { ...hint({ ...p, hintsUsed: {} }, lang, hit[1]), intent: 'chat', hintLevel: undefined, confidence: 'medium' }
-  return base('chat', t.outScope, { outOfScope: true, confidence: 'low' })
+  if (injection) return { res: base('chat', t.injection, { outOfScope: true }), matches: [] }
+  // exact navigation questions (the only chat questions the rules own)
+  if (NAV_NEXT.test(q)) return { res: { ...localEcho({ ...req, intent: 'next' }), intent: 'chat' }, matches: [] }
+  if (NAV_RECAP.test(q)) return { res: { ...localEcho({ ...req, intent: 'recap' }), intent: 'chat' }, matches: [] }
+  const matches = matchExhibits(q)
+  const yr = matches.length ? null : yearAnswer(q, lang)
+  if (yr) return { res: yr, matches }
+  if (!matches.length) {
+    const how = FAQ.find((f) => f.re.test(q))
+    if (how) return { res: base('chat', how[lang], { sources: [{ kind: 'rule', id: 'help', title: lang === 'fr' ? 'Aide du jeu' : 'Game help' }] }), matches }
+    if (/(qui es|who are|c est quoi|what are you|\becho\b)/.test(q)) return { res: base('chat', t.self), matches }
+    // off-topic: refused in code, never sent to a model
+    if (!SCOPE.test(q)) return { res: base('chat', t.outScope, { outOfScope: true, confidence: 'low' }), matches }
+  }
+  return { matches }
+}
+
+/** The best rule-based answer to an exhibit question: matching title(s), first 2 sentences, "Born from: …". */
+export function richAnswer(req: EchoRequest): EchoResponse {
+  const { lang } = req
+  const t = L[lang]
+  const q = strip([...req.messages].reverse().find((m) => m.role === 'user')?.content ?? '')
+  const matches = matchExhibits(q, 2)
+  if (!matches.length) return base('chat', t.noAnswer, { confidence: 'low' })
+  const lines = matches.map((e) => {
+    const kind = e.era === 'future' ? t.imagined(e.year) : t.real(e.year)
+    const two = (e.text[lang].match(/[^.!?]+[.!?]+/g) ?? [e.text[lang]]).slice(0, 2).join('').trim()
+    const root = EXHIBITS.find((x) => x.id === e.roots)
+    return `${e.title[lang]} (${kind}) : ${two}${root ? ` ${t.bornFrom} : ${root.title[lang]} (${root.year}).` : ''}`
+  })
+  return base('chat', lines.join('\n'), { confidence: 'medium', sources: matches.map((e) => ({ kind: 'rule' as const, id: e.id, title: e.title[lang] })) })
 }

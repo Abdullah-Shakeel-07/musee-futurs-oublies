@@ -1,7 +1,8 @@
 /*
  * Challenge: CYBER ESCAPE — « Cyber Escape Challenge » (the vault's mission, 3 puzzles).
- *   vault-1  Cryptography      Caesar cipher: turn the wheel, decode the capsule's message.
- *   vault-2  Cryptography      Second message: stage 1's answer is the key (the shift).
+ *   vault-1  Cryptography      « Le ticket de 2046 »: a Caesar-ciphered ticket, shift 20 (2026 → 2046), answer MNEMOSYNE.
+ *   vault-2  Digital forensics « Les traces de l'intrus » (src/games/VaultLogs.tsx): find the intruder's IP in the
+ *                              access log, decode the Base64 token in its user-agent → login "admin".
  *   vault-3  Digital forensics Read the vault's access log: who locked it from the inside?
  * Mounted in the vault dialog (lobby) and reachable again from the hall map. The visitor pass stays
  * as the accessible fallback (a visitor is never locked out).
@@ -14,6 +15,7 @@ import { useMotionOff } from '../hooks/useMotionOff'
 import { echoSolved, echoWrongAnswer } from '../lib/echoSignals'
 import { useMuseumStore } from '../store/useMuseumStore'
 import { sfx } from './sfx'
+import { VaultLogs } from './VaultLogs'
 import type { VaultPuzzleProps } from './types'
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
@@ -33,6 +35,10 @@ interface Stage {
   answers: string[]
   shift: number
   hints: [string, string, string]
+  /** shown as the 2046 museum ticket */
+  ticket?: boolean
+  /** the log-hunt puzzle, rendered by <VaultLogs> (it has its own steps, hints and answers) */
+  trace?: boolean
   log?: string[]
 }
 
@@ -43,7 +49,7 @@ const LOG_FR = [
   '2046-03-21 LECTURE guide-echo    -         OK',
   '2046-03-21 VERROU  voyageur-2046 interieur OK',
   '2046-03-22 ACCES   l-oubli       -         REFUSÉ',
-  '2026-03-22 VERROU  inconnu       exterieur ECHEC',
+  '2026-03-22 VERROU  admin         exterieur ECHEC',
 ]
 const LOG_EN = [
   'DATE       ACTION  USER          ORIGIN    RESULT',
@@ -52,21 +58,27 @@ const LOG_EN = [
   '2046-03-21 READ    guide-echo    -         OK',
   '2046-03-21 LOCK    voyageur-2046 inside    OK',
   '2046-03-22 ACCESS  l-oubli       -         DENIED',
-  '2026-03-22 LOCK    unknown       outside   FAILED',
+  '2026-03-22 LOCK    admin         outside   FAILED',
 ]
 
 const TEXT = {
   fr: {
     title: 'Cyber Escape Challenge',
-    mission: 'La Capsule Temporelle',
+    mission: 'Opération Mnémosyne',
     intro:
-      'Mission : ouvrir le coffre avant que L’Oubli n’y accède. Tu as enfermé tes souvenirs ici, protégés par 3 épreuves de cybersécurité.',
+      'L’Oubli n’est pas un oubli naturel : c’est un intrus qui a forcé les archives du musée et verrouillé le coffre qui garde tes souvenirs. Remonte sa piste, reprends l’accès, puis enferme-le dehors.',
+    rings: 'Anneaux du coffre',
+    museum: 'MUSÉE DES FUTURS OUBLIÉS',
+    admit: 'ENTRÉE · 1 PERSONNE',
+    found: 'Trouvé dans ta poche · message imprimé au dos',
+    ticketHint: 'Décale du nombre d’années que tu as traversées.',
+    live: 'Décodage en direct',
     puzzle: (n: number, total: number) => `Épreuve ${n} sur ${total}`,
-    encrypted: 'Message chiffré — touche un mot pour le décoder',
+    encrypted: 'Message chiffré',
     logLabel: 'Journal d’accès du coffre (logs)',
     logAria: 'Journal d’accès du coffre, une ligne par événement',
     question: 'Question',
-    wheelLabel: 'Roue de chiffrement : tourne l’anneau intérieur',
+    wheelLabel: 'Roue de chiffrement : tourne l’anneau intérieur avec ◀ ▶ ou les flèches du clavier',
     shift: 'Décalage',
     left: 'Tourner à gauche',
     right: 'Tourner à droite',
@@ -89,27 +101,25 @@ const TEXT = {
     stages: [
       {
         category: 'Cryptographie',
-        title: 'La capsule (2006)',
-        plain: 'LA CLE EST QUATRE',
-        answers: ['QUATRE', '4'],
-        shift: 7, // the iPhone (2007) -> 7
+        title: 'Le ticket de 2046',
+        plain: 'LE MOT DE PASSE EST MNEMOSYNE',
+        answers: ['MNEMOSYNE'],
+        shift: 20, // years travelled: 2026 → 2046
+        ticket: true,
         hints: [
-          'Touche un mot : il se décode avec la position actuelle de la roue.',
-          'Un téléphone a changé le monde en 2007 : son année donne le décalage.',
-          'Le décalage est le dernier chiffre de 2007 : 7.',
+          'Le ticket est chiffré par décalage : chaque lettre a été avancée du même nombre de places dans l’alphabet. La roue permet de revenir en arrière.',
+          'Ton voyage va de 2026 à 2046. Combien d’années as-tu traversées ?',
+          'Mets la roue sur 20 : le message devient lisible. Le mot de passe est son dernier mot.',
         ],
       },
       {
-        category: 'Cryptographie',
-        title: 'Le second message',
-        plain: 'CODE HORIZON',
-        answers: ['HORIZON'],
-        shift: 4, // = the number found in puzzle 1
-        hints: [
-          'Le mot trouvé à l’épreuve 1 est un nombre.',
-          'Mets la roue sur ce nombre.',
-          'Le décalage est 4. Touche chaque mot pour le décoder.',
-        ],
+        category: 'Criminalistique numérique',
+        title: 'Les traces de l’intrus',
+        plain: '',
+        answers: [],
+        shift: 0,
+        trace: true,
+        hints: ['', '', ''],
       },
       {
         category: 'Criminalistique numérique (forensics)',
@@ -128,15 +138,21 @@ const TEXT = {
   },
   en: {
     title: 'Cyber Escape Challenge',
-    mission: 'The Time Capsule',
+    mission: 'Operation Mnemosyne',
     intro:
-      'Mission: open the vault before L’Oubli reaches it. You locked your memories in here, protected by 3 cybersecurity puzzles.',
+      'The Forgetting is not natural forgetting: it is an intruder that broke into the museum’s archive and locked the vault holding your memories. Trace it, regain access, then lock it out.',
+    rings: 'Vault rings',
+    museum: 'MUSEUM OF FORGOTTEN FUTURES',
+    admit: 'ADMIT ONE',
+    found: 'Found in your pocket · message printed on the back',
+    ticketHint: 'Shift by the number of years you travelled.',
+    live: 'Live decoding',
     puzzle: (n: number, total: number) => `Puzzle ${n} of ${total}`,
-    encrypted: 'Encrypted message — tap a word to decode it',
+    encrypted: 'Encrypted message',
     logLabel: 'Vault access log',
     logAria: 'Vault access log, one line per event',
     question: 'Question',
-    wheelLabel: 'Cipher wheel: turn the inner ring',
+    wheelLabel: 'Cipher wheel: turn the inner ring with ◀ ▶ or the keyboard arrows',
     shift: 'Shift',
     left: 'Turn left',
     right: 'Turn right',
@@ -159,27 +175,25 @@ const TEXT = {
     stages: [
       {
         category: 'Cryptography',
-        title: 'The capsule (2006)',
-        plain: 'THE KEY IS FOUR',
-        answers: ['FOUR', '4'],
-        shift: 7, // the iPhone (2007) -> 7
+        title: 'The 2046 ticket',
+        plain: 'THE PASSWORD IS MNEMOSYNE',
+        answers: ['MNEMOSYNE'],
+        shift: 20, // years travelled: 2026 → 2046
+        ticket: true,
         hints: [
-          'Tap a word: it decodes with the wheel’s current position.',
-          'A phone changed the world in 2007: its year gives the shift.',
-          'The shift is the last digit of 2007: 7.',
+          'The ticket uses a shift cipher: every letter was moved forward by the same number of places in the alphabet. The wheel lets you go back.',
+          'Your trip went from 2026 to 2046. How many years did you travel?',
+          'Set the wheel to 20: the message becomes readable. The password is its last word.',
         ],
       },
       {
-        category: 'Cryptography',
-        title: 'The second message',
-        plain: 'CODE HORIZON',
-        answers: ['HORIZON'],
-        shift: 4, // = the number found in puzzle 1
-        hints: [
-          'The word you found in puzzle 1 is a number.',
-          'Set the wheel to that number.',
-          'The shift is 4. Tap each word to decode it.',
-        ],
+        category: 'Digital forensics',
+        title: 'The intruder’s traces',
+        plain: '',
+        answers: [],
+        shift: 0,
+        trace: true,
+        hints: ['', '', ''],
       },
       {
         category: 'Digital forensics',
@@ -211,7 +225,7 @@ const shiftLetter = (c: string, by: number) => {
 }
 const encrypt = (text: string, shift: number) =>
   [...text.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()].map((c) => shiftLetter(c, shift)).join('')
-const decryptWord = (word: string, shift: number) => [...word].map((c) => shiftLetter(c, -shift)).join('')
+const decode = (text: string, shift: number) => [...text].map((c) => shiftLetter(c, -shift)).join('')
 
 const clockText = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`
 
@@ -224,7 +238,6 @@ export function VaultPuzzle({ onSolve, lang, replay = false }: VaultPuzzleProps)
   const [stage, setStage] = useState(0)
   const [rot, setRot] = useState(0)
   const [dragging, setDragging] = useState(false)
-  const [decoded, setDecoded] = useState<Record<number, string>>({})
   const [stageHints, setStageHints] = useState(0)
   const [hintsUsed, setHintsUsed] = useState(0)
   const [left, setLeft] = useState(TIME)
@@ -238,7 +251,8 @@ export function VaultPuzzle({ onSolve, lang, replay = false }: VaultPuzzleProps)
 
   const S = t.stages[stage]
   const isLog = !!S.log
-  const cipher = useMemo(() => (isLog ? '' : encrypt(S.plain, S.shift)), [S, isLog])
+  const isTrace = !!S.trace
+  const cipher = useMemo(() => (isLog || isTrace ? '' : encrypt(S.plain, S.shift)), [S, isLog, isTrace])
   const shift = mod(Math.round(rot / STEP), N)
 
   // ÉCHO knows which puzzle the visitor is on (vault-1 … vault-3), so its hints match
@@ -283,26 +297,30 @@ export function VaultPuzzle({ onSolve, lang, replay = false }: VaultPuzzleProps)
     sfx.chip()
   }
 
+  /** the current puzzle is solved: next one, or the end */
+  const advance = () => {
+    echoSolved(IDS[stage])
+    if (stage < t.stages.length - 1) {
+      setStage(stage + 1)
+      setRot(0)
+      setStageHints(0)
+      setAnswer('')
+      setFeedback({ kind: 'ok', text: t.next(stage + 2) })
+      sfx.good()
+      heading.current?.focus()
+    } else {
+      setFeedback({ kind: 'ok', text: t.solved })
+      setPhase('solved')
+      sfx.win()
+    }
+  }
+
   const check = () => {
     if (locked) return
     const v = norm(answer)
     if (!v) return
     if (S.answers.some((a) => norm(a) === v)) {
-      echoSolved(IDS[stage])
-      if (stage < t.stages.length - 1) {
-        setStage(stage + 1)
-        setRot(0)
-        setDecoded({})
-        setStageHints(0)
-        setAnswer('')
-        setFeedback({ kind: 'ok', text: t.next(stage + 2) })
-        sfx.good()
-        heading.current?.focus()
-      } else {
-        setFeedback({ kind: 'ok', text: t.solved })
-        setPhase('solved')
-        sfx.win()
-      }
+      advance()
     } else {
       echoWrongAnswer(IDS[stage])
       penalty(WRONG_COST)
@@ -314,7 +332,6 @@ export function VaultPuzzle({ onSolve, lang, replay = false }: VaultPuzzleProps)
   const retry = () => {
     setStage(0)
     setRot(0)
-    setDecoded({})
     setStageHints(0)
     setHintsUsed(0)
     setLeft(TIME)
@@ -323,7 +340,6 @@ export function VaultPuzzle({ onSolve, lang, replay = false }: VaultPuzzleProps)
     setPhase('play')
   }
 
-  const words = cipher.split(' ')
   const ring = (r: number) =>
     ALPHABET.map((c, i) => (
       <text key={c} transform={`rotate(${i * STEP}) translate(0,${-r}) rotate(${-i * STEP})`}>
@@ -366,16 +382,38 @@ export function VaultPuzzle({ onSolve, lang, replay = false }: VaultPuzzleProps)
       </div>
       <p className="mt-1 text-sm text-slate-200">{t.intro}</p>
 
-      <div className="mt-3 flex items-center gap-2" aria-hidden="true">
-        {IDS.map((id, i) => (
-          <span key={id} className={`h-2 flex-1 rounded-full ${i < stage ? 'bg-emerald-300' : i === stage ? 'bg-future' : 'bg-white/20'}`} />
-        ))}
+      <div className="mt-3 flex items-center gap-2 text-xs text-slate-300">
+        <span>{t.rings}</span>
+        <span aria-hidden="true" className="flex gap-1.5">
+          {IDS.map((id, i) => (
+            <span key={id} className={`size-4 rounded-full border-2 ${i < stage ? 'border-amber-300 bg-amber-300 shadow-[0_0_8px_#fbbf24]' : i === stage ? 'border-future' : 'border-white/25'}`} />
+          ))}
+        </span>
+        <b className="text-white">
+          {stage}/{IDS.length}
+        </b>
       </div>
       <p ref={heading} tabIndex={-1} className="mt-2 text-xs font-semibold tracking-widest text-future uppercase outline-none">
         {t.puzzle(stage + 1, t.stages.length)} · {S.category} · {S.title}
       </p>
 
-      {isLog ? (
+      {isTrace ? (
+        <VaultLogs
+          lang={lang}
+          locked={locked}
+          onHint={() => {
+            setHintsUsed((n) => n + 1)
+            penalty(HINT_COST)
+            sfx.chip()
+          }}
+          onWrong={() => {
+            echoWrongAnswer(IDS[stage])
+            penalty(WRONG_COST)
+            sfx.bad()
+          }}
+          onSolved={advance}
+        />
+      ) : isLog ? (
         <div className="mt-2 rounded-xl border border-white/20 p-3">
           <p className="mb-2 text-xs tracking-wider text-slate-300 uppercase">{t.logLabel}</p>
           <ul aria-label={t.logAria} className="overflow-x-auto rounded-lg bg-black/40 p-2 font-mono text-[10px] leading-relaxed text-emerald-200 sm:text-[11px]">
@@ -390,29 +428,27 @@ export function VaultPuzzle({ onSolve, lang, replay = false }: VaultPuzzleProps)
         </div>
       ) : (
         <>
-          <div className="mt-2 rounded-xl border border-white/20 p-3">
-            <p className="mb-2 text-xs tracking-wider text-slate-300 uppercase">{t.encrypted}</p>
-            <ul className="flex flex-wrap gap-2 font-mono">
-              {words.map((w, i) => (
-                <li key={`${stage}-${i}`}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDecoded((d) => ({ ...d, [i]: decryptWord(w, shift) }))
-                      sfx.tick()
-                    }}
-                    aria-label={`${w.split('').join(' ')}${decoded[i] ? ` → ${decoded[i].split('').join(' ')}` : ''}`}
-                    className="flex min-w-10 flex-col items-center rounded-lg border border-white/30 px-2.5 py-1 text-white hover:border-future focus-visible:ring-4 focus-visible:ring-amber-200 focus-visible:outline-none"
-                  >
-                    <b className="text-lg tracking-[0.12em]">{w}</b>
-                    <i className="min-h-6 text-base font-bold tracking-[0.12em] text-future not-italic" aria-hidden="true">
-                      {decoded[i] ?? '·'.repeat(w.length)}
-                    </i>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {S.ticket ? (
+            <div className="relative mx-auto mt-3 w-full max-w-md -rotate-1 rounded-lg border-2 border-dashed border-[#b08a3e] bg-[#f3e2b3] px-4 py-3 font-mono text-[#2a1d0a] shadow-lg">
+              <div className="flex items-baseline justify-between text-[11px] font-bold tracking-wider">
+                <span>{t.museum}</span>
+                <b className="text-2xl tracking-widest text-[#7c2d12]">2046</b>
+              </div>
+              <p className="mt-0.5 mb-2 text-[10px] opacity-70">{t.found}</p>
+              <p aria-label={t.encrypted} className="border-y border-[#b08a3e] py-2 text-base font-bold tracking-[0.14em] break-words">
+                {cipher}
+              </p>
+              <div aria-hidden="true" className="mt-2 h-5 bg-[repeating-linear-gradient(90deg,#2a1d0a_0_2px,transparent_2px_4px,#2a1d0a_4px_5px,transparent_5px_9px)]" />
+              <p className="mt-1.5 text-[11px] italic">
+                {t.admit} · {t.ticketHint}
+              </p>
+            </div>
+          ) : (
+            <div className="mt-2 rounded-xl border border-white/20 p-3">
+              <p className="mb-1 text-xs tracking-wider text-slate-300 uppercase">{t.encrypted}</p>
+              <p className="font-mono text-lg font-bold tracking-[0.14em] break-words text-white">{cipher}</p>
+            </div>
+          )}
 
           <div
             role="slider"
@@ -421,7 +457,7 @@ export function VaultPuzzle({ onSolve, lang, replay = false }: VaultPuzzleProps)
             aria-valuemin={0}
             aria-valuemax={N - 1}
             aria-valuenow={shift}
-            aria-valuetext={`${t.shift} ${shift}`}
+            aria-valuetext={`${t.shift} ${shift} — ${decode(cipher, shift)}`}
             onKeyDown={(e) => {
               const dir = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0
               if (!dir) return
@@ -479,9 +515,15 @@ export function VaultPuzzle({ onSolve, lang, replay = false }: VaultPuzzleProps)
               ▶
             </button>
           </div>
+          <div className="mt-3 rounded-xl border border-white/20 p-3">
+            <p className="text-xs tracking-wider text-slate-300 uppercase">{t.live}</p>
+            <p className="mt-1 min-h-12 font-mono text-base font-bold tracking-[0.14em] break-words text-future">{decode(cipher, shift)}</p>
+          </div>
         </>
       )}
 
+      {!isTrace && (
+        <>
       <div className="mt-3 rounded-xl border border-white/20 p-3">
         <p className="text-xs tracking-wider text-slate-300 uppercase">{t.hints(hintsUsed)}</p>
         <div aria-live="polite">
@@ -517,6 +559,8 @@ export function VaultPuzzle({ onSolve, lang, replay = false }: VaultPuzzleProps)
           {t.submit}
         </button>
       </form>
+        </>
+      )}
       <p role="status" className={`mt-2 min-h-6 text-sm ${feedback?.kind === 'ok' ? 'text-emerald-300' : 'text-rose-300'}`}>
         {feedback && `${feedback.kind === 'ok' ? '✅' : '❌'} ${feedback.text}`}
       </p>

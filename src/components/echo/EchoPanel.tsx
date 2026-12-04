@@ -256,8 +256,9 @@ export function EchoPanel() {
 
         {chat.length === 0 && (
           <div role="group" aria-label={t.echo.tryLabel} className="mt-2 flex flex-wrap gap-1.5">
-            {[t.echo.s1, t.echo.s2, t.echo.s3].map((s) => (
-              <button key={s} type="button" disabled={busy} onClick={() => ask('chat', s)} className="rounded-full border border-white/20 px-2.5 py-1 text-xs text-slate-100 hover:bg-white/10">
+            {/* the first two are the Hint / Recap quick actions worded as questions; only the third is a free question */}
+            {([[t.echo.s1, 'hint'], [t.echo.s2, 'recap'], [t.echo.s3, 'chat']] as [string, EchoIntent][]).map(([s, intent]) => (
+              <button key={s} type="button" disabled={busy} onClick={() => ask(intent, s)} className="rounded-full border border-white/20 px-2.5 py-1 text-xs text-slate-100 hover:bg-white/10">
                 {s}
               </button>
             ))}
