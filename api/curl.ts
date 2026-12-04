@@ -20,7 +20,16 @@ import {
   wrap,
   type Style,
 } from './_lib/text/render.js'
-import { durable, loadState, memoryOf, restoreMemory, saveState, type MuseumState } from './_lib/text/store.js'
+import { DEFAULT_PROFILE, PROFILES, isProfileId } from './_lib/profiles.js'
+import {
+  durable,
+  loadState,
+  logEvent,
+  memoryOf,
+  restoreMemory,
+  saveState,
+  type MuseumState,
+} from './_lib/text/store.js'
 
 const SITE = 'https://musee-futurs-oublies.vercel.app'
 const ROOMS: Room[] = ['health', 'space', 'planet', 'digital', 'society']
@@ -142,6 +151,9 @@ interface Ctx {
   s: Style
   state: MuseumState
   fade: boolean
+  /** Profile whose data is shown, and the site URL (with /u/<profile> when chosen explicitly) */
+  profile: string
+  site: string
 }
 
 /**
@@ -193,6 +205,7 @@ const BANNER_W = Math.max(...BANNER.map((l) => l.length))
 function header(c: Ctx, title?: string): string[] {
   const out = ['', fadeLine(c.s), ...BANNER.map((l) => paint(c.s, 'cyan', center(l.padEnd(BANNER_W))))]
   out.push(paint(c.s, 'magenta', center('F U T U R S   O U B L I É S')), fadeLine(c.s))
+  out.push(paint(c.s, 'grey', center(`${c.lang === 'en' ? 'profile' : 'profil'}: ${c.profile}  (/u/test · /u/final)`)))
   if (title) out.push('', paint(c.s, 'bold', divider(title)))
   return out
 }
@@ -236,8 +249,8 @@ function home(c: Ctx): string[] {
   out.push(paint(c.s, 'bold', divider(c.t.commands, '─')), '')
   for (const [cmd, what] of c.t.cmds) {
     const lines = cmd.startsWith('-d')
-      ? curl(`${SITE}/${cmd.split(' /')[1]}`, `-X POST ${cmd.split(' /')[0]}`)
-      : curl(`${SITE}${cmd === '/' ? '' : cmd}`)
+      ? curl(`${c.site}/${cmd.split(' /')[1]}`, `-X POST ${cmd.split(' /')[0]}`)
+      : curl(`${c.site}${cmd === '/' ? '' : cmd}`)
     for (const l of lines) out.push(paint(c.s, 'green', l))
     out.push(`    ${what}`)
   }
@@ -252,10 +265,10 @@ function help(c: Ctx): string[] {
   out.push('', ...c.t.helpLines.flatMap((l) => wrap('• ' + l, WRAP, '')))
   out.push('', paint(c.s, 'bold', c.t.example), '')
   for (const x of [
-    ...curl(`${SITE}/timeline`),
-    ...curl(`"${SITE}/rooms/space?lang=en"`),
-    ...curl(`${SITE}/exhibit/f2046-moon`),
-    ...curl(`${SITE}/exhibit/f2046-moon/restore`, '-X POST -d action=listen'),
+    ...curl(`${c.site}/timeline`),
+    ...curl(`"${c.site}/rooms/space?lang=en"`),
+    ...curl(`${c.site}/exhibit/f2046-moon`),
+    ...curl(`${c.site}/exhibit/f2046-moon/restore`, '-X POST -d action=listen'),
   ])
     out.push(paint(c.s, 'green', x))
   out.push(...footer(c))
@@ -278,7 +291,7 @@ function exhibitPage(c: Ctx, e: Exhibit): string[] {
   for (const ch of children) out.push(`→ ${ch.year} ${ch.title[c.lang]}  /exhibit/${ch.id}`)
   if (e.era === 'future') {
     out.push('', c.t.restoreHint)
-    for (const l of curl(`${SITE}/exhibit/${e.id}/restore`, '-X POST -d action=listen'))
+    for (const l of curl(`${c.site}/exhibit/${e.id}/restore`, '-X POST -d action=listen'))
       out.push(paint(c.s, 'green', l))
     out.push(paint(c.s, 'grey', '  action = read (+10) | listen (+25)'))
   }
@@ -360,15 +373,42 @@ function text(lines: string[], status = 200): Response {
 async function handle(request: Request): Promise<Response> {
   const url = new URL(request.url)
   let path = (url.searchParams.get('path') ?? url.pathname).replace(/\/+$/, '') || '/'
-  // Language: /en or /fr prefix, ?lang=, or an explicit Accept-Language; French by default.
-  const prefix = path.match(/^\/(en|fr)(?=\/|$)/)
-  if (prefix) path = path.slice(3) || '/'
-  const asked = prefix?.[1] ?? url.searchParams.get('lang')
+  // Prefixes, in any order: /en | /fr (language) and /u/<profile> (whose data to use).
+  let langPrefix: string | undefined
+  let profilePrefix: string | undefined
+  for (let i = 0; i < 2; i++) {
+    const l = path.match(/^\/(en|fr)(?=\/|$)/)
+    if (l && !langPrefix) {
+      langPrefix = l[1]
+      path = path.slice(3) || '/'
+      continue
+    }
+    const u = path.match(/^\/u\/([a-z]+)(?=\/|$)/)
+    if (u && !profilePrefix) {
+      profilePrefix = u[1]
+      path = path.slice(u[0].length) || '/'
+    }
+  }
+  const asked = langPrefix ?? url.searchParams.get('lang')
   const acceptsEn = /^\s*en\b/i.test(request.headers.get('accept-language') ?? '')
   const lang: Lang = asked === 'en' || (!asked && acceptsEn) ? 'en' : 'fr'
   const color = url.searchParams.get('color') !== '0' && !process.env.NO_COLOR
-  const state = await loadState()
-  const c: Ctx = { lang, t: T[lang], s: { color }, state, fade: url.searchParams.get('fade') === '1' }
+  const wanted = profilePrefix ?? url.searchParams.get('profile')
+  if (wanted && !isProfileId(wanted)) {
+    const c0 = { lang, t: T[lang], s: { color } } as Ctx
+    return fail(c0, 404, [`${lang === 'en' ? 'Unknown profile' : 'Profil inconnu'}: ${wanted}`, PROFILES.map((p) => `/u/${p.id}`).join('  ')])
+  }
+  const profile = wanted ?? DEFAULT_PROFILE
+  const state = await loadState(profile)
+  const c: Ctx = {
+    lang,
+    t: T[lang],
+    s: { color },
+    state,
+    fade: url.searchParams.get('fade') === '1',
+    profile,
+    site: profilePrefix ? `${SITE}/u/${profile}` : SITE,
+  }
   const parts = path.split('/').filter(Boolean)
 
   // POST /exhibit/<id>/restore  (action=read|listen|quiz)
@@ -376,13 +416,14 @@ async function handle(request: Request): Promise<Response> {
     const e = EXHIBITS.find((x) => x.id === parts[1])
     if (!e) return fail(c, 404, [`${c.t.noExhibit}: ${parts[1]}`])
     if (request.method !== 'POST')
-      return fail(c, 405, [c.t.needPost, ...curl(`${SITE}/exhibit/${e.id}/restore`, '-X POST -d action=listen')])
+      return fail(c, 405, [c.t.needPost, ...curl(`${c.site}/exhibit/${e.id}/restore`, '-X POST -d action=listen')])
     if (e.era !== 'future') return fail(c, 400, [c.t.onlyFuture])
     const form = new URLSearchParams(await request.text())
     const action = (form.get('action') ?? 'listen').toLowerCase()
     if (!(action in ACTIONS)) return fail(c, 400, [c.t.badAction])
     const { before, after } = restoreMemory(state, e.id, ACTIONS[action])
-    await saveState(state)
+    await saveState(profile, state)
+    await logEvent(profile, { type: 'restore', source: 'curl', exhibitId: e.id, action, from: Math.round(before), to: Math.round(after) })
     return text(restoredPage(c, e, action, Math.round(before), Math.round(after)))
   }
 

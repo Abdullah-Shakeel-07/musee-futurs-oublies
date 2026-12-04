@@ -12,6 +12,7 @@ import { ObjectiveLine } from './components/ObjectiveLine'
 import { NotFound } from './components/NotFound'
 import { Onboarding } from './components/Onboarding'
 import { PortalFlash } from './components/PortalFlash'
+import { ProfileGate } from './components/ProfileGate'
 import { RoomFilters } from './components/RoomFilters'
 import { SearchBox } from './components/SearchBox'
 import { SettingsPanel } from './components/SettingsPanel'
@@ -28,7 +29,6 @@ import { StationList } from './components/scenes/StationList'
 import { useActiveScene } from './hooks/useActiveScene'
 import { useDeepLink } from './hooks/useDeepLink'
 import { useMotionOff } from './hooks/useMotionOff'
-import { useTerminalSync } from './hooks/useTerminalSync'
 import { useTimeSpent } from './hooks/useTimeSpent'
 import { useT } from './i18n'
 import { useFragmentWatcher } from './lib/fragments'
@@ -118,7 +118,6 @@ function Museum() {
   useDeepLink()
   useFragmentWatcher()
   useTimeSpent()
-  useTerminalSync()
 
   // Time is running out: memories fade every 30 seconds
   useEffect(() => {
@@ -167,7 +166,13 @@ function App() {
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
-  return path === '/' || path === '/index.html' ? <Museum /> : <NotFound />
+  return path === '/' || path === '/index.html' ? (
+    <ProfileGate>
+      <Museum />
+    </ProfileGate>
+  ) : (
+    <NotFound />
+  )
 }
 
 export default App

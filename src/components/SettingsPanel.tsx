@@ -5,6 +5,7 @@ import { resetAll } from '../lib/scenes'
 import { webglAvailable } from '../lib/webgl'
 import { setAmbient } from '../three/ambient'
 import { useMuseumStore } from '../store/useMuseumStore'
+import { useProfileSession } from '../store/profileSession'
 import { useUiStore } from '../store/useUiStore'
 import type { Lang } from '../types'
 import { useActiveScene } from '../hooks/useActiveScene'
@@ -49,6 +50,7 @@ function Panel() {
   const { language, setLanguage, readableMode, setReadableMode, reducedMotion, setReducedMotion } =
     useMuseumStore()
   const { view, setView, sound, setSound, setSettingsOpen } = useUiStore()
+  const { profile, profiles, switchProfile } = useProfileSession()
   const [confirming, setConfirming] = useState(false)
   const dialog = useRef<HTMLDivElement>(null)
   const close = () => setSettingsOpen(false)
@@ -135,6 +137,20 @@ function Panel() {
             }}
           />
         </div>
+
+        {profile && (
+          <>
+            <h3 className={h}>{language === 'fr' ? 'Profil' : 'Profile'}</h3>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-slate-100">
+                {profiles.find((p) => p.id === profile)?.name ?? profile}
+              </span>
+              <button type="button" onClick={() => void switchProfile()} className={seg}>
+                {language === 'fr' ? 'Changer de profil' : 'Switch profile'}
+              </button>
+            </div>
+          </>
+        )}
 
         <h3 className={h}>{t.reset}</h3>
         {!confirming ? (
